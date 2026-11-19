@@ -1191,6 +1191,14 @@ a.b{text-decoration:none}
 .pl-pre{white-space:pre-wrap;font-family:var(--mono,ui-monospace,Menlo,Consolas,monospace);font-size:0.8125rem;line-height:1.5;max-height:24rem;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:0.375rem;padding:0.75rem;margin:0.5rem 0 0}
 .pl-warn{margin:0 0 0.875rem}
 .sbox+.sbox.pt-pad{margin-top:0.75rem}
+.pg-lrow{grid-template-columns:minmax(14rem,2fr) 7rem minmax(9rem,auto)}
+.pg-miss{margin:0.25rem 0 0;font-size:0.8125rem}
+.pg-zlist{display:grid;gap:0.375rem;max-height:22rem;overflow:auto;margin:0.5rem 0}
+.dlg .pg-zrow,.pg-zrow{display:flex;flex-direction:row;gap:0.625rem;align-items:flex-start;padding:0.5rem 0.625rem;border:1px solid var(--line);border-radius:0.5rem;background:var(--panel2);cursor:pointer}
+.pg-zrow input{margin-top:0.2rem;width:1.1rem;height:1.1rem;flex:none}
+.pg-zrow span{display:flex;flex-direction:column;gap:0.125rem;min-width:0}
+.pg-zrow small{font-size:0.8125rem;color:var(--muted)}
+.pg-zrow.bad{opacity:.75;cursor:default}
 
 /* ---------- Eigenes Erscheinungsbild (Theme-Paket aus data/themes, siehe docs/themes.md) */
 :root[data-skin="custom"] .bar-row h2,:root[data-skin="custom"] .page-head h1,:root[data-skin="custom"] .empty h3,:root[data-skin="custom"] .pt-big b{font-stretch:var(--th-head-stretch,normal);font-weight:var(--th-head-weight,700);letter-spacing:var(--th-head-ls,normal)}
@@ -1204,6 +1212,79 @@ a.b{text-decoration:none}
 .th-list{display:flex;flex-direction:column;gap:0.375rem;width:100%}
 .th-row{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
 .th-row img{width:1.5rem;height:1.5rem;object-fit:contain}
+
+/* ---------- Druckportal: Shop */
+.ps-orow{grid-template-columns:minmax(8.5rem,.8fr) minmax(14rem,2fr) minmax(7rem,.7fr) minmax(11rem,1fr) minmax(11rem,auto);cursor:pointer}
+.ps-orow:not(.head):hover{background:var(--panel2)}
+.ps-orow:focus-visible{outline:0.1875rem solid var(--warn);outline-offset:-3px}
+.ps-nr{font-family:var(--mono,ui-monospace,Menlo,monospace);font-size:0.875rem}
+.pill.pt-st.pause{background:var(--warn-bg);color:var(--ink)}
+.pill.pt-st.done{background:transparent;color:var(--muted);padding-left:0}
+.pill.pt-st.run{background:var(--accent-bg);color:var(--accent)}
+.ps-low{display:flex;gap:0.75rem;align-items:flex-start;margin-top:0.875rem;padding:0.75rem 1rem;border-radius:0.5rem;background:var(--warn-bg);border:1px solid var(--warn)}
+.ps-low>b{font-size:1.125rem}
+.ps-arow{grid-template-columns:3.5rem minmax(11rem,1.4fr) minmax(12rem,1.6fr) 5.5rem 5.5rem 4.5rem minmax(12rem,auto)}
+.ps-thumb{width:3.5rem;height:2.75rem;border-radius:0.375rem;overflow:hidden;background:var(--panel2);display:grid;place-items:center}
+.ps-thumb img{width:100%;height:100%;object-fit:cover}
+.ps-thumb i{width:1.75rem;height:0.875rem;border-radius:0.2rem;border:1px solid var(--line)}
+.ps-chips{display:flex;flex-wrap:wrap;gap:0.375rem}
+.ps-chip{display:inline-flex;align-items:center;gap:0.3rem;padding:1px 0.5rem;border-radius:999px;font-size:0.75rem;font-weight:600;white-space:nowrap}
+.ps-chip i{width:0.6rem;height:0.6rem;border-radius:50%;border:1px solid rgb(0 0 0/.15)}
+.ps-chip.da{background:var(--run-bg);color:var(--run)}
+.ps-chip.knapp{background:var(--warn-bg);color:var(--warn-ink)}
+.ps-chip.aus{background:var(--fault-bg);color:var(--fault)}
+.ps-onoff{display:inline-flex;align-items:center;gap:0.5rem;font-size:0.875rem;font-weight:600;cursor:pointer}
+.ps-edit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+@media (max-width:1100px){.ps-edit{grid-template-columns:1fr}}
+.ps-col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.ps-sec{padding:1rem 1.125rem;display:flex;flex-direction:column;gap:0.75rem;margin:0}
+.ps-sec h3{margin:0;font-size:0.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ps-sec label{display:flex;flex-direction:column;gap:0.25rem;font-size:0.8125rem;font-weight:600;min-width:0}
+.ps-sec label .in,.ps-sec label select,.ps-sec label textarea{width:100%;font-weight:400}
+.ps-sec .pt-unit .in{width:100%}
+.ps-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.ps-grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0.75rem}
+@media (max-width:640px){.ps-grid2,.ps-grid3{grid-template-columns:1fr}}
+.ps-sh{display:flex;align-items:center;justify-content:space-between;gap:0.5rem}
+.ps-vrow{display:grid;grid-template-columns:2.25rem minmax(6rem,1fr) 6.5rem 4.5rem minmax(9rem,1.4fr) auto;gap:0.5rem;align-items:center}
+.ps-vrow.head{font-size:0.75rem;font-weight:600;color:var(--muted)}
+.ps-vrow input[type=color]{width:2.25rem;height:2.25rem;padding:0.125rem;border:1px solid var(--line);border-radius:0.375rem;background:var(--panel)}
+.ps-vrow .in.num{width:100%}
+.ps-vrow .ps-vlager{grid-column:2/-1;margin-top:-0.25rem}
+.ps-stock{display:inline-flex;align-items:center;gap:0.125rem}
+.ps-stock b{min-width:1.75rem;text-align:center}
+.ps-stock b.knapp{color:var(--warn-ink)} .ps-stock b.aus{color:var(--fault)}
+.ps-vacts{display:flex;gap:0.25rem;justify-content:flex-end}
+@media (max-width:760px){.ps-vrow{grid-template-columns:2.25rem 1fr 6.5rem}.ps-vrow.head{display:none}.ps-vrow select{grid-column:1/-1}.ps-vrow>.in.num{grid-column:2}.ps-vacts{grid-column:3}}
+.ps-sw{flex-direction:row!important;align-items:center;justify-content:space-between;font-size:0.875rem!important}
+.ps-info{display:flex;justify-content:space-between;gap:0.5rem;padding:0.5rem 0.75rem;border-radius:0.375rem;background:var(--panel2);font-size:0.875rem}
+.ps-imgs{display:flex;flex-wrap:wrap;gap:0.5rem}
+.ps-img{position:relative;width:5.5rem;height:5.5rem;border-radius:0.5rem;overflow:hidden;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center}
+.ps-img.first{outline:2px solid var(--a1);outline-offset:1px}
+.ps-img img{width:100%;height:100%;object-fit:cover}
+.ps-img em{position:absolute;left:0;right:0;bottom:0;font-size:0.6875rem;font-style:normal;text-align:center;background:rgb(0 0 0/.55);color:#fff;padding:1px 0}
+.ps-img .x{position:absolute;top:0.125rem;padding:0.125rem 0.375rem;background:rgb(0 0 0/.55);color:#fff;font-size:0.75rem}
+.ps-img .x.del{right:0.125rem}
+.ps-img .x:not(.del){left:0.125rem}
+.ps-img.add{cursor:pointer;flex-direction:column;gap:0.125rem;font-size:0.8125rem;color:var(--muted);border-style:dashed;display:flex;align-items:center;justify-content:center}
+.ps-savebar{position:sticky;bottom:0;z-index:5;display:flex;gap:0.5rem;align-items:center;margin-top:1rem;padding:0.625rem 0.75rem;border:1px solid var(--line);border-radius:0.5rem;background:var(--panel);box-shadow:0 -4px 12px rgb(0 0 0/.06)}
+.ps-vgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+@media (max-width:1100px){.ps-vgrid{grid-template-columns:1fr}}
+.ps-vgrid .shead:first-child{margin-top:0}
+.ps-pad{padding:0.875rem 1rem}
+.ps-trow{display:grid;grid-template-columns:minmax(7rem,1.3fr) 7rem minmax(7rem,1fr) 6.5rem 2rem;gap:0.5rem;align-items:center;margin-bottom:0.5rem}
+.ps-trow.head{font-size:0.75rem;font-weight:600;color:var(--muted);margin-bottom:0.25rem}
+.ps-trow .pt-unit .in{width:100%}
+@media (max-width:640px){.ps-trow{grid-template-columns:1fr 1fr}.ps-trow.head{display:none}}
+.ps-probe{display:flex;flex-direction:column;gap:0.25rem;margin-top:0.75rem;padding:0.75rem;border-radius:0.375rem;background:var(--panel2);font-size:0.875rem}
+.ps-probe .bad{color:var(--fault)}
+.ps-odlg h2{display:flex;align-items:center;gap:0.625rem;flex-wrap:wrap}
+.ps-items{width:100%;border-collapse:collapse;margin:0.75rem 0;font-size:0.9375rem}
+.ps-items td{padding:0.375rem 0.25rem;border-top:1px solid var(--line)}
+.ps-items td.num{text-align:right;white-space:nowrap}
+.ps-items tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.ps-note{padding:0.5rem 0.75rem;border-radius:0.375rem;background:var(--panel2)}
+.ps-log{margin:0.5rem 0 0;padding-left:1.125rem;font-size:0.875rem}
 </style>
 </head>
 <body>
@@ -1256,6 +1337,7 @@ a.b{text-decoration:none}
 <script src="remote-ui.js"></script>
 <script src="portal-ui.js"></script>
 <script src="portal-gen-ui.js"></script>
+<script src="portal-shop-ui.js"></script>
 <script src="nav-ui.js"></script>
 <script src="users-ui.js"></script>
 <script src="platform-ui.js"></script>

@@ -61,16 +61,17 @@ function vPGen() {
   const list = S.pGen.teile || [];
   const rows = list.map((p, i) => `<div class="row pg-row ${p.aktiv ? '' : 'dim'}">
       <div class="pg-ord"><button class="x" data-pg-move="${i}:-1" ${i ? '' : 'disabled'} title="${esc(t('Nach oben'))}" aria-label="${esc(t('Nach oben'))}">${ICON.up}</button><button class="x" data-pg-move="${i}:1" ${i < list.length - 1 ? '' : 'disabled'} title="${esc(t('Nach unten'))}" aria-label="${esc(t('Nach unten'))}">${ICON.down}</button></div>
-      <div class="c-main"><b>${esc(p.name)}</b><div class="meta">${esc(p.kurz || '')}</div></div>
+      <div class="c-main"><b>${esc(p.name)}</b><div class="meta">${esc(p.kurz || '')}</div>${p.fehlt?.length ? `<div class="pt-warn pg-miss">${t('Bibliothek fehlt: {n} – im Portal ausgeblendet', { n: esc(p.fehlt.join(', ')) })}</div>` : p.libs?.length ? `<div class="meta">📚 ${esc(p.libs.join(', '))}</div>` : ''}</div>
       <div><span class="lbl">${t('Material')}</span>${esc(p.material || '–')}<div class="meta">${p.quelle === 'eigen' ? t('eigene Datei') : t('mitgeliefert')}</div></div>
       <div><span class="lbl">${t('Im Portal')}</span><label class="tgl" title="${esc(t('Im Generator anzeigen'))}"><input type="checkbox" data-pg-active="${esc(p.id)}" ${p.aktiv ? 'checked' : ''}><span class="sw"></span></label></div>
       <div class="acts"><a class="b b-sm" href="${esc(p.vorschau)}" target="_blank" rel="noopener">${t('Testen')} ↗</a><button class="b b-sm" data-pg-edit="${esc(p.id)}">${ICON.edit}${t('Bearbeiten')}</button>${p.quelle === 'eigen' ? `<button class="x del" data-pg-del="${esc(p.id)}" title="${esc(t('Löschen'))}" aria-label="${esc(t('Löschen'))}">${ICON.trash}</button>` : '<span class="x-gap"></span>'}</div>
     </div>`).join('');
   const shown = list.filter((p) => p.aktiv).length;
-  return `${ptHead(title, `<label class="b b-sm b-go">${ICON.plus}${t('Teil hochladen …')}<input type="file" accept=".scad,text/plain" hidden data-pg-upload></label><a class="b b-sm" href="${esc(S.pGen.page || '#')}" target="_blank" rel="noopener">${t('Generator öffnen')} ↗</a>`)}
+  return `${ptHead(title, `<label class="b b-sm b-go">${ICON.plus}${t('Teil hochladen …')}<input type="file" accept=".scad,.zip,text/plain,application/zip" hidden data-pg-upload></label><a class="b b-sm" href="${esc(S.pGen.page || '#')}" target="_blank" rel="noopener">${t('Generator öffnen')} ↗</a>`)}
     <div class="strip pt-strip"><div><b class="num">${list.length}</b><span>${t('Teile')}</span></div><div class="${shown ? '' : 'warn'}"><b class="num">${shown}</b><span>${t('im Portal sichtbar')}</span></div><div><b class="num">${list.filter((p) => p.quelle === 'eigen').length}</b><span>${t('eigene Dateien')}</span></div></div>
     <div class="list">${list.length ? rows : `<div class="empty"><h3>${t('Noch keine Teile')}</h3></div>`}</div>
-    <p class="meta pt-foot">${t('Eigene Teile sind OpenSCAD-Dateien mit Customizer-Kommentaren: /* [Gruppe] */ für Abschnitte, eine Kommentarzeile über der Variable als Beschriftung, „breite = 10; // [6:1:30]“ für Regler, „form = "Rund"; // [Rund, Eckig]“ für Auswahl. Alles ab /* [Hidden] */ ist kein Regler mehr. „Testen“ öffnet den Generator auch für ausgeblendete Teile. Mitgelieferte Teile lassen sich nur ausblenden; eine hochgeladene Fassung ersetzt sie.')}</p>`;
+    ${genLibsHTML()}
+    <p class="meta pt-foot">${t('Eigene Teile sind OpenSCAD-Dateien mit Customizer-Kommentaren: /* [Gruppe] */ für Abschnitte, eine Kommentarzeile über der Variable als Beschriftung, „breite = 10; // [6:1:30]“ für Regler, „form = "Rund"; // [Rund, Eckig]“ für Auswahl. Alles ab /* [Hidden] */ ist kein Regler mehr. Bibliotheken (use <…>, include <…>) im selben Ordner gehen auch – am einfachsten die ganze Zip mit Teilen und Bibliotheken hochladen. „Testen“ öffnet den Generator auch für ausgeblendete Teile. Mitgelieferte Teile lassen sich nur ausblenden; eine hochgeladene Fassung ersetzt sie.')}</p>`;
 }
 
 /** Bearbeiten-Dialog: Texte, Material, sichtbar, neue Datei; zeigt die erkannten Regler */
@@ -136,8 +137,17 @@ document.addEventListener('change', async (e) => {
   if (up && up.files?.[0]) {
     const f = up.files[0];
     up.value = '';
+    if (/\.zip$/i.test(f.name)) return genZipUpload(f);
     if (f.size > 300 * 1024) return toast(t('Die Datei ist zu groß (höchstens 300 KB).'), true);
-    return genDialog(null, await f.text(), f.name);
+    const src = await f.text();
+    // ohne Regler = Bibliothek (wird von Teilen per use/include eingebunden)
+    if (!genParams(src).length) {
+      if (!(await confirmBox(t('„{n}“ als Bibliothek hochladen?', { n: f.name }), t('Die Datei hat keine Regler. Als Bibliothek steht sie allen Teilen zur Verfügung, die sie per use <{n}> oder include <{n}> einbinden.', { n: f.name }), t('Hochladen')))) return;
+      const r = await run(() => api('portal/generator/lib', { method: 'POST', body: { name: f.name, scad: src } }));
+      if (r) { S.pGen = r; toast(r.message); render(); }
+      return;
+    }
+    return genDialog(null, src, f.name);
   }
   const ac = e.target.closest('[data-pg-active]');
   if (ac) {
@@ -170,6 +180,74 @@ document.addEventListener('click', async (e) => {
   }
   const rt = e.target.closest('[data-pt-retry="gen"]');
   if (rt) { S.pBusy.genErr = null; render(); }
+});
+
+// ---------------------------------------------------------------- Bibliotheken und Zip-Import
+
+function genLibsHTML() {
+  const libs = S.pGen?.libs || [];
+  const rows = libs.map((l) => `<div class="row pg-lrow">
+      <div class="c-main"><b>📚 ${esc(l.name)}</b><div class="meta">${l.teile?.length ? t('gebraucht von: {n}', { n: esc(l.teile.map((id) => (S.pGen.teile || []).find((x) => x.id === id)?.name || id).join(', ')) }) : t('wird von keinem Teil gebraucht')}</div></div>
+      <div><span class="lbl">${t('Größe')}</span>${fnum((l.size || 0) / 1024, 1)} kB</div>
+      <div class="acts"><button class="b b-sm" data-pg-libview="${esc(l.name)}">${t('Ansehen')}</button><button class="x del" data-pg-libdel="${esc(l.name)}" ${l.teile?.length ? 'disabled' : ''} title="${esc(l.teile?.length ? t('Wird noch gebraucht') : t('Löschen'))}" aria-label="${esc(t('Löschen'))}">${ICON.trash}</button></div>
+    </div>`).join('');
+  return `<h3 class="shead">${t('Bibliotheken')}</h3>
+    <div class="list">${libs.length ? rows : `<div class="empty"><p>${t('Keine Bibliotheken. Teile mit use <…> oder include <…> brauchen ihre Bibliothek hier – einfach die .scad-Datei ohne Regler oder die ganze Zip hochladen.')}</p></div>`}</div>`;
+}
+
+async function genZipUpload(f) {
+  if (f.size > 20 * 1024 * 1024) return toast(t('Die Zip ist zu groß (höchstens 20 MB).'), true);
+  const a = await run(() => api('portal/generator/zip', { method: 'POST', raw: true, headers: { 'Content-Type': 'application/zip' }, body: f }));
+  if (!a) return;
+  if (!a.teile.length) return toast(t('In der Zip ist kein Teil mit Reglern.'), true);
+  const d = openDialog(`<form class="dlg" method="dialog">
+    <h2>${t('Teile aus „{n}“', { n: esc(f.name) })}</h2>
+    <p class="meta">${t('Name, Kurztext und Material kommen aus dem Kopf der Dateien und lassen sich später unter „Bearbeiten“ ändern. Gleichnamige eigene Teile werden ersetzt.')}</p>
+    <div class="pg-zlist">${a.teile.map((x, i) => `<label class="pg-zrow ${x.fehlt.length ? 'bad' : ''}"><input type="checkbox" name="t${i}" ${x.fehlt.length ? 'disabled' : 'checked'}>
+      <span><b>${esc(x.name)}</b><small>${esc(x.file)} · ${t('{n} Regler', { n: x.regler })}${x.material ? ` · ${esc(x.material)}` : ''}${x.libs.length ? ` · 📚 ${esc(x.libs.join(', '))}` : ''}</small>
+      ${x.fehlt.length ? `<small class="warn-txt">${t('Bibliothek fehlt: {n}', { n: esc(x.fehlt.join(', ')) })}</small>` : x.kurz ? `<small>${esc(x.kurz)}</small>` : ''}</span></label>`).join('')}</div>
+    ${a.libs.length ? `<p class="meta">📚 ${t('Bibliotheken: {n}', { n: esc(a.libs.map((l) => l.name + (l.inPortal ? ` (${t('ersetzt die im Portal')})` : '')).join(', ')) })}</p>` : ''}
+    ${a.skipped.length ? `<p class="pt-warn">${t('Übersprungen')}: ${esc(a.skipped.join(' · '))}</p>` : ''}
+    <label class="check"><input type="checkbox" name="aktiv"> ${t('gleich im Generator anzeigen (sonst erst ausgeblendet – mit „Testen“ ausprobieren)')}</label>
+    <p class="form-error" hidden></p>
+    <div class="dlg-actions"><button class="b" type="button" data-close>${t('Abbrechen')}</button><button class="b b-go">${t('Übernehmen')}</button></div></form>`, { wide: true });
+  $('form', d).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fm = e.target;
+    const teile = a.teile.filter((x, i) => fm[`t${i}`]?.checked).map((x) => ({ file: x.file }));
+    if (!teile.length) return formError(d, t('Bitte mindestens ein Teil auswählen.'));
+    const btn = $('.b-go', d);
+    btn.disabled = true;
+    btn.textContent = t('Wird übernommen …');
+    try {
+      const r = await api('portal/generator/import', { method: 'POST', body: { token: a.token, teile, aktiv: fm.aktiv.checked } });
+      S.pGen = r;
+      const im = r.imported || { teile: [], libs: [], fehler: [] };
+      toast(t('{n} Teile und {l} Bibliotheken übernommen', { n: im.teile.length, l: im.libs.length }), Boolean(im.fehler.length));
+      if (im.fehler.length) toast(im.fehler.join(' · '), true);
+      d.close();
+      render();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = t('Übernehmen');
+      formError(d, err.message);
+    }
+  });
+}
+
+document.addEventListener('click', async (e) => {
+  const lv = e.target.closest('[data-pg-libview]');
+  if (lv) {
+    const r = await run(() => api(`portal/generator/lib/${encodeURIComponent(lv.dataset.pgLibview)}`));
+    if (r) openDialog(`<div class="dlg"><h2>📚 ${esc(lv.dataset.pgLibview)}</h2><pre class="pl-pre">${esc(r.scad)}</pre><div class="dlg-actions"><button class="b" type="button" data-close>${t('Schließen')}</button></div></div>`, { wide: true });
+    return;
+  }
+  const ld = e.target.closest('[data-pg-libdel]');
+  if (ld && !ld.disabled) {
+    if (!(await confirmBox(t('„{n}“ löschen?', { n: ld.dataset.pgLibdel }), t('Die Bibliothek wird im Portal gelöscht.'), t('Löschen'), 'b-fault'))) return;
+    const r = await run(() => api(`portal/generator/lib/${encodeURIComponent(ld.dataset.pgLibdel)}`, { method: 'DELETE' }));
+    if (r) { S.pGen = r; toast(r.message); render(); }
+  }
 });
 
 // ---------------------------------------------------------------- Rechtliches

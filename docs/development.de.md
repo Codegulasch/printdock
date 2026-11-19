@@ -30,6 +30,19 @@ Jeder Hersteller ist ein Treiber in `drivers/`. Ein Treiber:
 
 Benachrichtigungen, Kamera-Großansicht, Verlauf, Warteschlange und Filament funktionieren dann automatisch. `drivers/demo.js` ist die kürzeste Vorlage.
 
+## PrintDock Desktop
+
+`desktop/` ist das Programm für Windows, macOS und Linux (Electron). Es startet `server.js` als eigenen Prozess (Betriebsart „Auf diesem Rechner“) oder zeigt ein bestehendes PrintDock an („Verbinden“), dazu optional `helper/printdock-slicer.js`. Der Server erkennt PrintDock Desktop an `PRINTDOCK_DESKTOP=1` (Plattform-Check, Updates über den Installer).
+
+```bash
+cd desktop
+npm install
+npm start                 # Programm aus dem Quellcode (nutzt den Server im Repo)
+npm run dist              # Installer für das eigene System nach desktop/dist
+```
+
+`npm run dist` stellt zuerst das Programm in `desktop/pd-server/` zusammen (`scripts/prepare.js`, gleiche Dateiliste wie die Updates) und übernimmt die Version aus der `package.json` im Hauptordner. Die Installer für alle Systeme baut GitHub Actions bei jedem Tag `v*` (`.github/workflows/release.yml`) und hängt sie zusammen mit den einzelnen Umslice-Helfern an das Release. Einstellungen und Protokolle liegen im Benutzerordner (`desktop.json`, `logs/`).
+
 ## Übersetzungen
 
 Deutsche Texte sind die Schlüssel, `public/i18n-en.js` übersetzt sie ins Englische. Neue Sprache: die Datei kopieren (z. B. `i18n-fr.js`), übersetzen, in `index.html` laden und mit `PD_I18N.register('fr', …)` anmelden. `npm run check` meldet fehlende Übersetzungen.

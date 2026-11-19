@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0
+- **PrintDock Desktop:** PrintDock as a regular app for Windows, macOS and Linux – installer, own window, icon in the tray / menu bar, start at login. On first start you choose: run PrintDock **on this computer** (no Node.js needed) or **connect to an existing PrintDock** (Home Assistant add-on, NAS, Pi). Download under *Releases* on GitHub
+- **Reslice helper built in:** PrintDock Desktop can run the reslice helper in the background – no separate helper program needed. If PrintDock runs inside the app, it pairs automatically
+- PrintDock Desktop announces new versions itself; *Settings → System* links to the new installer instead of updating in place
+- Releases now include the installers and the standalone helper programs for Windows, macOS and Linux (the download buttons under *Settings → Reslicing* work again)
+
+## 0.25.0
+- **Shop in the print portal** (needs print portal 1.7): sell finished parts with variants (e.g. colours), stock, pictures and specs. Customers pay automatically with **PayPal** (also card or direct debit through PayPal) or by bank transfer; items are reserved while paying and go back into stock if the payment doesn't arrive. Shipping cost comes from your **shipping rates by weight** (plus packaging, free shipping from an order value, pickup)
+- **Shop orders** (*Print portal → Shop orders*): to ship, awaiting payment, shipped; detail with address and history, *Shipped + tracking number* (customer gets an email), *Picked up*, *Mark as paid*, cancel (stock goes back), packing slips for everything to ship. New paid orders: count on the menu, pop-up, hint on *Today* and the notification event "New order in the shop"
+- **Shop items** (*Print portal → Shop items*): overview with stock per variant, sales in 30 days and a visibility switch; edit page with texts, price, weight (shows the shipping class), pictures (upload or **photo of the last print**), matching generator part, cost and margin from the linked print file, stock correction with − / +. Open or close the whole shop with one switch
+- **Reprint:** creates a stock order with the variant's print file (part or file from the library) and puts it in the queue; every finished piece raises the stock in the portal automatically. Items below their reorder level show up on *Today*
+- **Shipping & payment** (*Print portal → Shipping & payment*): shipping rates with sample calculation, packaging, free shipping, pickup, PayPal (client ID, secret, sandbox/live, connection test), bank transfer with bank details and reservation time
+
+## 0.24.2
+- **Generator with libraries** (*Print portal → Generator*, needs print portal 1.6.1): parts may include their own library with `use <x.scad>` / `include <x.scad>` (same folder, also nested). Upload a library as a single .scad file without parameters, or a **whole zip** – PrintDock lists all parts with name, short text and material from the file headers, you tick which ones to import; libraries come along automatically. New parts start hidden, "Test" opens them anyway. A part whose library is missing is flagged and stays hidden for customers
+- Rejections from the print portal now show their actual reason instead of "502"
+- Fix: in *Settings → Home Assistant* (and other pages without a plain box at the top) the left settings menu ended up far down the page
+- Add-on: if `launcher.js` is missing (update from PrintDock before 0.24.1 on a local add-on), the add-on starts `server.js` directly instead of restarting endlessly
+
 ## 0.24.1
 - **Print portal – nothing gets missed:** new requests, accepted or declined quotes and customer messages are highlighted until opened – in PrintDock (count on the menu item, coloured rows with a label, filter *Unseen*, *Mark all as seen*, a pop-up as soon as something comes in, a hint on *Today*) and the same way in the portal admin. Opening a request in one place marks it as seen in both. Notification event "Customer responds in print portal" (switched on once for existing channels). Needs print portal 1.6
 - **Generator** (menu *Print portal → Generator*): upload your own OpenSCAD parts, show or hide parts, change order, name, short text and recommended material, see the detected parameters and test a part in the portal – also hidden ones

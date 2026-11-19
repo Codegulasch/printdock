@@ -26,7 +26,7 @@ const crypto = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
-const VERSION = '0.21.2';
+const VERSION = '0.26.0';
 const POLL_MS = 3000;
 const SLICE_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -88,6 +88,8 @@ function saveConfig() {
 }
 
 function ask(q) {
+  // In PrintDock Desktop gibt es keine Konsole – nicht auf Eingaben warten
+  if (process.env.PRINTDOCK_DESKTOP) return Promise.resolve('');
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => rl.question(q, (a) => (rl.close(), resolve(a.trim()))));
 }

@@ -1,0 +1,100 @@
+{
+  "name": "printdock-desktop",
+  "productName": "PrintDock",
+  "version": "0.26.0",
+  "description": "PrintDock als Programm für Windows, macOS und Linux",
+  "main": "main.js",
+  "author": "Codegulasch",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/Codegulasch/printdock",
+  "scripts": {
+    "start": "electron .",
+    "prepare-app": "node scripts/prepare.js",
+    "dist": "node scripts/prepare.js && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.2.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.codegulasch.printdock",
+    "productName": "PrintDock",
+    "copyright": "© Codegulasch – MIT-Lizenz",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "pages/**",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "pd-server",
+        "to": "printdock"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "PrintDock-Setup-${version}-windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PrintDock",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "artifactName": "PrintDock-${version}-mac-${arch}.${ext}",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "dmg": {
+      "title": "PrintDock ${version}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "artifactName": "PrintDock-${version}-linux-${arch}.${ext}",
+      "executableName": "printdock"
+    },
+    "afterPack": "scripts/after-pack.js",
+    "publish": null
+  }
+}

@@ -7,7 +7,7 @@ Bambu Lab, Snapmaker U1, Anycubic (with ACE), Voron and any Klipper/Moonraker or
 
 ![Printer overview](docs/screenshots/board-dark.png)
 
-Fully local – no cloud, no account, no database. Runs as a **Home Assistant add-on**, in **Docker** (NAS, server, Raspberry Pi), as a **service on the Pi** or with **Node.js on Windows, macOS and Linux** – with the same features everywhere.
+Fully local – no cloud, no account, no database. Runs as a **Home Assistant add-on**, in **Docker** (NAS, server, Raspberry Pi), as a **service on the Pi** or as an **app for Windows, macOS and Linux** (PrintDock Desktop) – with the same features everywhere.
 
 > **Public beta** – PrintDock is used daily in a real workshop, but it is still under development: the interface and workflows may change, and not every printer and firmware combination has been tested. Please keep backups switched on (*Settings → System → Backup*, runs daily by itself) and report bugs or wishes via the [issues](https://github.com/Codegulasch/printdock/issues/new/choose) – ideally with version and platform check. Thanks for testing!
 
@@ -108,7 +108,9 @@ docker compose up -d
 curl -fsSL https://raw.githubusercontent.com/Codegulasch/printdock/main/scripts/install.sh | sudo bash
 ```
 
-**Windows, macOS, Linux PC:** install [Node.js](https://nodejs.org) (LTS), [download PrintDock as a zip](https://github.com/Codegulasch/printdock/archive/refs/heads/main.zip) and unpack it. On Windows double-click `scripts\start-windows.cmd` – it starts PrintDock and restarts it by itself after updates or a restore. On macOS/Linux run `npm install && npm start` in the folder.
+**Windows, macOS, Linux PC:** easiest is **PrintDock Desktop** – download the installer from [Releases](https://github.com/Codegulasch/printdock/releases/latest) and start it. On first start it asks whether PrintDock should run on the computer itself or connect to an existing PrintDock (Home Assistant, NAS), and it brings the reslice helper along. Details and the first-start warning (not signed yet): [Installation](docs/installation.md#printdock-desktop-windows-macos-linux).
+
+Alternatively install [Node.js](https://nodejs.org) (LTS), [download PrintDock as a zip](https://github.com/Codegulasch/printdock/archive/refs/heads/main.zip) and unpack it. On Windows double-click `scripts\start-windows.cmd` – it starts PrintDock and restarts it by itself after updates or a restore. On macOS/Linux run `npm install && npm start` in the folder.
 
 Then open `http://<ip>:3080` (as add-on: via the sidebar). The setup wizard asks for language, look, setup level and access and can load demo data. Everything can be changed later under **Settings → General**. **Settings → System → Platform check** shows what works on this installation (restart, update, ffmpeg, remote access, Home Assistant, inbox, backup, time zone).
 
@@ -240,7 +242,8 @@ All connections go out from PrintDock; the home network stays closed.
 - **Price suggestion:** weight and print time from the portal × your cost rates (material, power, machine hour, markup) plus the portal's base fee, colour surcharge and minimum order value – one click to use it as the quote
 - **Nothing gets missed:** new requests, accepted or declined quotes and customer messages stay highlighted until you open them – count on the menu item, coloured rows, filter *Unseen*, a pop-up when they arrive and a hint on *Today*. The same in the portal admin; seen is seen, wherever you open it
 - **Notifications** through your channels (events "New request in the print portal" and "Customer responds in print portal")
-- **Generator:** upload your own OpenSCAD parts, show or hide parts, reorder, change texts and recommended material, view the detected parameters and test in the portal
+- **Generator:** upload your own OpenSCAD parts – also with their own library (`use <…>`) or as a whole zip –, show or hide parts, reorder, change texts and recommended material, view the detected parameters and test in the portal
+- **Shop:** sell finished parts with variants, stock and pictures – payment by PayPal (automatic) or bank transfer, shipping cost from weight-based rates. Work through orders (shipped with tracking number, picked up, packing slips), notification on new orders, *Reprint* creates a stock order and every finished piece raises the stock
 - **Legal:** built-in terms and withdrawal notice, generated from your details or as your own version; customers accept them before accepting a quote and get them with the order confirmation
 - **Maintenance mode:** one switch each for the portal and the main sites, with a note
 - **Portal setup:** materials (colours, price per gram, density, on/off), prices and quantity discounts, email texts, general settings and test email. Password and API key stay with the portal admin
@@ -344,7 +347,7 @@ PrintDock presents itself to slicers as an OctoPrint server. In OrcaSlicer, Prus
 Optional (*Settings → General → Features → Reslicing*; already on in the Workshop setup level). If a part lacks the variant for a printer, a small **helper on your PC** creates it with [OrcaSlicer](https://github.com/SoftFever/OrcaSlicer/releases) – no need to open the slicer yourself.
 
 1. Install **OrcaSlicer** and start it once (this sets up the printer profiles).
-2. Download the **helper** under *Settings → Reslicing* (Windows, macOS, Linux or as a Node.js script) and start it. On first start it asks for the PrintDock address (IP with port 3080, also for the add-on) and the **pairing code** shown on that page.
+2. **Helper:** switch it on in **PrintDock Desktop** (*Settings → Reslice helper on this computer*) or download it separately under *Settings → Reslicing* (Windows, macOS, Linux or as a Node.js script) and start it. On first start it asks for the PrintDock address (IP with port 3080, also for the add-on) and the **pairing code** shown on that page.
 3. Under *Files → Parts* every missing printer gets a **⟳ slice** button. The result becomes a new variant for exactly that printer – queue and orders use it right away.
 
 - **Learned profiles:** when you upload a 3MF that belongs to a printer (from Bambu Studio, Snapmaker Orca, Anycubic Slicer Next or OrcaSlicer), PrintDock remembers its settings – printer, process and the filament per material. Taken from the source part: layer height, walls, infill, supports, brim and seam; everything else comes from the target printer's profile. Without a learned profile the helper uses OrcaSlicer's default profiles.

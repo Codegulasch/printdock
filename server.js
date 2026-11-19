@@ -458,6 +458,9 @@ portal = new Portal({
   notify: (orders) => notifier.dispatch('portalRequest', { id: 'druckportal', name: 'Druckportal' }, null, { orders }).catch((err) => console.warn(err.message)),
   // Kunde hat ein Angebot angenommen oder abgelehnt
   notifyAnswer: (orders) => notifier.dispatch('portalAnswer', { id: 'druckportal', name: 'Druckportal' }, null, { orders }).catch((err) => console.warn(err.message)),
+  // Shop: neue bezahlte Bestellung bzw. Bestellung per Überweisung
+  notifyShop: (orders) => notifier.dispatch('portalShop', { id: 'druckportal', name: 'Druckportal' }, null, { orders }).catch((err) => console.warn(err.message)),
+  shopEvents: (list) => broadcast('portalShop', list),
   // neue Ereignisse → Einblendung in der Oberfläche
   events: (list) => broadcast('portalEvent', list),
   changed: () => broadcast('portal', null),
@@ -891,7 +894,65 @@ async function handleApi(req, res, url) {
       if (!action && req.method === 'PUT') return sendJson(res, 200, await portal.generatorSave((await readBody(req)).teile));
       if (action === 'upload' && req.method === 'POST') return sendJson(res, 200, await portal.generatorUpload(await readBody(req)));
       if (action && act === 'scad' && req.method === 'GET') return sendJson(res, 200, await portal.generatorScad(action));
+      if (action === 'zip' && req.method === 'POST') {
+        const buf = await new Promise((resolve, reject) => {
+          const chunks = [];
+          let size = 0;
+          req.on('data', (c) => { size += c.length; if (size > 20.5 * 1024 * 1024) { reject(httpError(413, 'Die Zip ist zu groß (höchstens 20 MB)')); req.destroy(); } else chunks.push(c); });
+          req.on('end', () => resolve(Buffer.concat(chunks)));
+          req.on('error', reject);
+        });
+        return sendJson(res, 200, await portal.generatorZip(buf));
+      }
+      if (action === 'import' && req.method === 'POST') return sendJson(res, 200, await portal.generatorImport(await readBody(req)));
+      if (action === 'lib' && act && req.method === 'GET') return sendJson(res, 200, await portal.generatorLib(decodeURIComponent(act)));
+      if (action === 'lib' && act && req.method === 'DELETE') return sendJson(res, 200, await portal.generatorLibDelete(decodeURIComponent(act)));
+      if (action === 'lib' && !act && req.method === 'POST') { const b = await readBody(req); return sendJson(res, 200, await portal.generatorLibUpload(b.name, b.scad)); }
       if (action && !act && req.method === 'DELETE') return sendJson(res, 200, await portal.generatorDelete(action));
+    }
+    if (id === 'shop') {
+      // /api/portal/shop[/items[/:id] | /stock | /image | /restock | /seen | /paypal-test | /settings | /orders[/:id/(status|seen)]]
+      const act = parts[4] || '';
+      const sub = parts[5] || '';
+      if (!action && req.method === 'GET') return sendJson(res, 200, await portal.shopData());
+      if (action === 'items' && !act && req.method === 'POST') return sendJson(res, 200, await portal.shopItemSave(await readBody(req)));
+      if (action === 'items' && act && req.method === 'DELETE') return sendJson(res, 200, await portal.shopItemDelete(act));
+      if (action === 'stock' && req.method === 'POST') { const b = await readBody(req); return sendJson(res, 200, await portal.shopStock(b.variantId, b)); }
+      if (action === 'restock' && req.method === 'POST') {
+        const r = await portal.shopRestock(await readBody(req));
+        broadcast('production', null);
+        return sendJson(res, 200, r);
+      }
+      if (action === 'seen' && req.method === 'POST') return sendJson(res, 200, await portal.shopSeen(null));
+      if (action === 'paypal-test' && req.method === 'POST') return sendJson(res, 200, await portal.shopPaypalTest());
+      if (action === 'settings' && req.method === 'PUT') { await portal.saveConfig(await readBody(req)); return sendJson(res, 200, await portal.shopData()); }
+      if (action === 'orders' && !act && req.method === 'GET') return sendJson(res, 200, await portal.shopOrders(url.searchParams.get('status') || ''));
+      if (action === 'orders' && act && sub === 'status' && req.method === 'POST') return sendJson(res, 200, await portal.shopOrderStatus(act, await readBody(req)));
+      if (action === 'orders' && act && sub === 'seen' && req.method === 'POST') return sendJson(res, 200, await portal.shopSeen(act));
+      if (action === 'photo' && req.method === 'POST') {
+        // Foto vom letzten fertigen Druck einer der Druckdateien (Kamera nach dem Druck) als Artikelbild übernehmen
+        const refs = ((await readBody(req)).refs || []).map(String);
+        const ids = new Set();
+        for (const r of refs) {
+          if (r.startsWith('f:')) ids.add(r.slice(2));
+          if (r.startsWith('p:')) for (const v of require('./lib/parts').variants(r.slice(2)) || []) ids.add(v.id);
+        }
+        const h = history.filter((x) => x.photo && x.result === 'finished' && ids.has(x.fileId)).sort((a, b) => String(b.endedAt || b.startedAt || '').localeCompare(String(a.endedAt || a.startedAt || '')))[0];
+        if (!h) throw httpError(404, 'Kein Foto gefunden – Fotos entstehen nach dem Druck, wenn der Drucker eine Kamera hat und „Foto nach dem Druck“ an ist.');
+        const file = await photoFile(`${h.id}.jpg`);
+        if (!file) throw httpError(404, 'Foto nicht mehr vorhanden');
+        return sendJson(res, 200, await portal.shopImage(fs.readFileSync(file)));
+      }
+      if (action === 'image' && req.method === 'POST') {
+        const buf = await new Promise((resolve, reject) => {
+          const chunks = [];
+          let size = 0;
+          req.on('data', (c) => { size += c.length; if (size > 15 * 1024 * 1024) { reject(httpError(413, 'Das Bild ist zu groß (höchstens 15 MB)')); req.destroy(); } else chunks.push(c); });
+          req.on('end', () => resolve(Buffer.concat(chunks)));
+          req.on('error', reject);
+        });
+        return sendJson(res, 200, await portal.shopImage(buf));
+      }
     }
     if (id === 'wartung' && !action && req.method === 'GET') return sendJson(res, 200, await portal.wartung());
     if (id === 'wartung' && action && req.method === 'PUT') {

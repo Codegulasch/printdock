@@ -7,7 +7,7 @@ Bambu Lab, Snapmaker U1, Anycubic (mit ACE), Voron und alle Klipper/Moonraker- o
 
 ![Druckerübersicht](docs/screenshots/board-dark.png)
 
-Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-Assistant-Add-on**, in **Docker** (NAS, Server, Raspberry Pi), als **Systemdienst auf dem Pi** oder mit **Node.js unter Windows, macOS und Linux** – überall mit denselben Funktionen.
+Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-Assistant-Add-on**, in **Docker** (NAS, Server, Raspberry Pi), als **Systemdienst auf dem Pi** oder als **Programm für Windows, macOS und Linux** (PrintDock Desktop) – überall mit denselben Funktionen.
 
 > **Öffentliche Beta** – PrintDock wird täglich im Werkstattbetrieb genutzt, ist aber noch in Entwicklung: Oberfläche und Abläufe können sich ändern, und nicht jede Drucker- und Firmware-Kombination ist getestet. Bitte die Sicherung eingeschaltet lassen (*Einstellungen → System → Datensicherung*, läuft täglich automatisch) und Fehler oder Wünsche über die [Issues](https://github.com/Codegulasch/printdock/issues/new/choose) melden – am besten mit Version und Plattform-Check. Danke fürs Testen!
 
@@ -108,7 +108,9 @@ docker compose up -d
 curl -fsSL https://raw.githubusercontent.com/Codegulasch/printdock/main/scripts/install.sh | sudo bash
 ```
 
-**Windows, macOS, Linux-PC:** [Node.js](https://nodejs.org) (LTS) installieren, PrintDock als [Zip herunterladen](https://github.com/Codegulasch/printdock/archive/refs/heads/main.zip) und entpacken. Unter Windows `scripts\start-windows.cmd` doppelklicken – das startet PrintDock und nach Updates oder dem Einspielen einer Sicherung von selbst neu. Unter macOS/Linux im Ordner `npm install && npm start`.
+**Windows, macOS, Linux-PC:** am einfachsten **PrintDock Desktop** – Installer unter [Releases](https://github.com/Codegulasch/printdock/releases/latest) herunterladen und starten. Es fragt beim ersten Start, ob PrintDock auf dem Rechner selbst laufen soll oder sich mit einem bestehenden PrintDock (Home Assistant, NAS) verbindet, und bringt den Umslice-Helfer gleich mit. Details und die Warnung beim ersten Start (noch unsigniert): [Installation](docs/installation.de.md#printdock-desktop-windows-macos-linux).
+
+Alternativ [Node.js](https://nodejs.org) (LTS) installieren, PrintDock als [Zip herunterladen](https://github.com/Codegulasch/printdock/archive/refs/heads/main.zip) und entpacken. Unter Windows `scripts\start-windows.cmd` doppelklicken – das startet PrintDock und nach Updates oder dem Einspielen einer Sicherung von selbst neu. Unter macOS/Linux im Ordner `npm install && npm start`.
 
 Dann `http://<ip>:3080` öffnen (als Add-on über die Seitenleiste). Der Einrichtungsassistent fragt Sprache, Aussehen, Ausbaustufe und Zugang ab und spielt auf Wunsch Demo-Daten ein. Alles lässt sich später unter **Einstellungen → Allgemein** ändern. Was auf der jeweiligen Installation funktioniert (Neustart, Update, ffmpeg, Fernzugriff, Home Assistant, Eingangsordner, Sicherung, Zeitzone), zeigt **Einstellungen → System → Plattform-Check**.
 
@@ -252,7 +254,8 @@ Alle Verbindungen gehen von PrintDock nach außen, das Heimnetz bleibt zu.
 - **Preisvorschlag:** Gewicht und Druckzeit aus dem Portal × deine Kostensätze (Material, Strom, Maschinenstunde, Aufschlag) plus Grundgebühr, Farbaufschlag und Mindestauftragswert des Portals – mit einem Klick als Angebot übernehmen
 - **Nichts verpassen:** neue Anfragen, angenommene oder abgelehnte Angebote und Nachrichten von Kunden bleiben markiert, bis du sie öffnest – Zahl am Menüpunkt, farbige Zeilen, Filter *Ungesehen*, Einblendung beim Eingang und Hinweis auf *Heute*. Im Portal-Admin genauso; gesehen ist gesehen, egal wo
 - **Benachrichtigung** über die eingerichteten Kanäle (Ereignisse „Neue Anfrage im Druckportal“ und „Kunde antwortet im Druckportal“)
-- **Generator:** eigene OpenSCAD-Teile hochladen, Teile ein- und ausblenden, sortieren, Texte und empfohlenes Material ändern, erkannte Regler ansehen und im Portal testen
+- **Generator:** eigene OpenSCAD-Teile hochladen – auch mit eigener Bibliothek (`use <…>`) oder als ganze Zip –, Teile ein- und ausblenden, sortieren, Texte und empfohlenes Material ändern, erkannte Regler ansehen und im Portal testen
+- **Shop:** fertige Teile mit Varianten, Bestand und Bildern verkaufen – Bezahlung per PayPal (automatisch) oder Überweisung, Versandkosten nach Gewichtsstaffel. Bestellungen abarbeiten (versendet mit Sendungsnummer, abgeholt, Packzettel), Benachrichtigung bei neuen Bestellungen, *Nachdrucken* legt einen Lager-Auftrag an und jedes fertige Stück zählt den Bestand hoch
 - **Rechtliches:** eingebaute AGB und Widerrufsbelehrung, aus deinen Angaben erzeugt oder als eigene Fassung; Kunden bestätigen sie vor dem Annehmen und bekommen sie mit der Auftragsbestätigung
 - **Wartungsmodus:** je ein Schalter für das Portal und die Hauptseiten, mit Hinweistext
 - **Portal einrichten:** Materialien (Farben, Preis je Gramm, Dichte, an/aus), Preise und Mengenrabatt, Mailtexte, allgemeine Einstellungen und Testmail. Passwort und API-Schlüssel bleiben dem Admin im Portal vorbehalten
@@ -394,7 +397,7 @@ Ist das NAS einmal nicht erreichbar, speichert PrintDock so lange lokal und zieh
 Optional (*Einstellungen → Allgemein → Funktionen → Umslicen*, in der Ausbaustufe Werkstatt schon an). Fehlt einem Teil die Variante für einen Drucker, erzeugt sie ein kleiner **Helfer auf deinem PC** mit [OrcaSlicer](https://github.com/SoftFever/OrcaSlicer/releases) – du musst den Slicer nicht selbst öffnen.
 
 1. **OrcaSlicer** installieren und einmal starten (dabei werden die Druckerprofile eingerichtet).
-2. **Helfer** unter *Einstellungen → Umslicen* herunterladen (Windows, macOS, Linux oder als Node.js-Skript) und starten. Beim ersten Start fragt er nach der PrintDock-Adresse (IP mit Port 3080, auch beim Add-on) und dem **Kopplungscode** von dieser Seite.
+2. **Helfer:** in **PrintDock Desktop** einschalten (*Einstellungen → Umslice-Helfer auf diesem Rechner*) oder einzeln unter *Einstellungen → Umslicen* herunterladen (Windows, macOS, Linux oder als Node.js-Skript) und starten. Beim ersten Start fragt er nach der PrintDock-Adresse (IP mit Port 3080, auch beim Add-on) und dem **Kopplungscode** von dieser Seite.
 3. Unter *Dateien → Teile* hat jeder fehlende Drucker den Knopf **⟳ slicen**. Das Ergebnis wird zur neuen Variante für genau diesen Drucker – Warteschlange und Aufträge nutzen sie sofort.
 
 - **Gelernte Profile:** Lädst du eine 3MF hoch, die zu einem Drucker gehört (aus Bambu Studio, Snapmaker Orca, Anycubic Slicer Next oder OrcaSlicer), merkt sich PrintDock deren Einstellungen – Drucker, Druckprofil und je Material das Filament. Aus der Quelle übernommen werden Schichthöhe, Wände, Füllung, Stützen, Brim und Naht; alles andere kommt vom Profil des Zieldruckers. Ohne gelerntes Profil nimmt der Helfer OrcaSlicers Standardprofile.

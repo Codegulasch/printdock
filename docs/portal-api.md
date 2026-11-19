@@ -67,13 +67,33 @@ Order object (abridged):
 | `generator` | GET | Generator parts → `{ teile: [{ id, name, kurz, material, quelle: mit|eigen, aktiv, vorschau, url }], materials, page }`. `vorschau` opens the generator even for hidden parts |
 | `generator_scad&id=<id>` | GET | OpenSCAD source → `{ scad }` |
 | `generator_save` | POST | `{ teile: [{ id, name?, kurz?, material?, aktiv? }] }` – list order = order in the generator |
-| `generator_upload` | POST | `{ id?, name, kurz, material, aktiv, scad }` – new own part or new version (max. 300 KB, no include/use/import, at least one parameter) |
+| `generator_upload` | POST | `{ id?, name, kurz, material, aktiv, scad }` – new own part or new version (max. 300 KB, libraries it includes must exist, no import/surface, at least one parameter) |
 | `generator_delete` | POST | `{ id }` – own parts only; deleting your version of a built-in part brings back the original |
+| `generator_lib&name=<x.scad>` | GET | Library source → `{ scad }`. `generator` also returns `libs: [{ name, size, teile }]` and per part `libs` (needed, nested) and `fehlt` (missing) |
+| `generator_lib_upload` | POST | `{ name, scad }` – store a library (plain file name, max. 300 KB). Parts include it with `use <name>` / `include <name>` |
+| `generator_lib_delete` | POST | `{ name }` – only if no part needs it |
 | `werkstatt` | POST | Workshop-live snapshot `{ hinweis, drucker: [{ name, farbe, status, was, material, fortschritt, fertig_um }] }` |
 
 Config keys PrintDock edits: `shop_name`, `tagline_de`, `site_url`, `base_url`, `order_prefix`, `build_x|y|z`, `formats`, `max_file_mb`, `max_files`, `max_qty`, `max_colors`, `base_fee`, `fill_factor`, `machine_rate`, `throughput`, `color_surcharge`, `min_price`, `spread_pct`, `discounts` (`[{from, pct}]`), `shipping`, `free_shipping_from`, `price_note_de`, `mail_enabled`, `mail_from`, `mail_from_name`, `mail_shop`, `mail_templates` (`{key: {de: {subject, body}}}`, `null` = defaults), `impressum_url`, `privacy_url`, `agb_url`, `schichtsalat_url` (game on the status page), `werkstatt_origins`, `rate_limit_hour`, and from portal 1.6 the legal keys `agb_on`, `anbieter_name`, `anbieter_strasse`, `anbieter_ort`, `anbieter_telefon`, `kleinunternehmer`, `kunden` (`privat`|`beide`), `zahlarten` (`ueberweisung`, `paypal`, `bar`), `lieferarten` (`versand`, `abholung`), `lieferlaender`, `angebot_tage`, `agb_stand`, `agb_text`, `widerruf_text` (empty = generated template). `config` GET then also returns `legal: { agb_vorlage, widerruf_vorlage, fehlt, aktiv, seiten }`.
 
 The maintenance targets are defined by the portal – PrintDock shows whatever `wartung` returns, with name, domain and colour.
+
+## Shop (portal 1.7+)
+
+| Route | Method | Purpose |
+|---|---|---|
+| `shop` | GET | `{ items: [{ id, slug, nr, name, category, short, description, specs, price, weight_g, max_qty, visible, show_soldout, generator_id, images, image_urls, sold30, url, variants: [{ id, name, color, stock, min_stock, file, watchers }] }], settings, paypal_ready, unseen, counts, categories, page, legal }` |
+| `shop_item` | POST | Create (no `id`/0) or change an item; `variants` without `id` are new, missing ones are deleted. Send `stock` only for new variants – otherwise use `shop_stock` |
+| `shop_item_delete` | POST | `{ id }` |
+| `shop_stock` | POST | `{ variant_id, delta }` or `{ variant_id, set }` → `{ stock }`. When a variant goes from 0 to more, waiting customers ("notify me") get an email |
+| `shop_image` | POST | Raw image (JPG, PNG, WebP, max. 15 MB) → `{ name, url }`; put `name` into the item's `images` |
+| `shop_orders[&status=offen,bezahlt]` | GET | Orders → `{ orders: [{ id, number, status, created_at, paid_at, reserved_until, customer, delivery, ship_name, ship_price, subtotal, total, weight_g, pay_method, tracking, note, unseen, status_url, items, log }], unseen }` |
+| `shop_order&id=<id>` | GET | One order |
+| `shop_order_status` | POST | `{ id, status: bezahlt|versendet|abgeholt|storniert, tracking?, notify? }` – cancelling puts the goods back into stock |
+| `shop_seen` | POST | `{ id }` or `{ all: true }` |
+| `shop_paypal_test` | POST | Check the credentials with PayPal |
+
+Order status: `offen` (awaiting payment, goods reserved until `reserved_until`) → `bezahlt` (paid) → `versendet` (shipped) or `abgeholt` (picked up); also `storniert` (cancelled) and `abgelaufen` (not paid in time, goods back in stock). Shop settings (`shop_on`, `shop_versand`, `shop_pack_g`, `shop_free_from`, `shop_abholung`, `shop_paypal`, `shop_ueberweisung`, `shop_bank`, `shop_transfer_days`, `shop_reserve_min`, `paypal_client`, `paypal_secret`, `paypal_mode`) go through `config`; `paypal_secret` is never returned (`paypal_secret_set` tells whether one is stored), an empty value keeps it. `ping` reports `features: [..., "shop"]` and `shop_unseen`.
 
 ## Customer status pages
 

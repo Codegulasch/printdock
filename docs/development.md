@@ -22,6 +22,19 @@ Useful environment variables: `PORT` (default 3080), `DATA_DIR` (data folder, de
 
 Every vendor is a driver in `drivers/`. A driver extends `BaseDriver` (`drivers/base.js`), describes its settings in `static meta` (the UI builds the form from it), reports state with `this.update({...})` in the shared status format, and optionally implements `command(cmd)` (pause, resume, cancel, light, speed), `startPrint(job)` and `cameraSource()`. Register it in `drivers/index.js`. `drivers/demo.js` is the shortest example.
 
+## PrintDock Desktop
+
+`desktop/` is the app for Windows, macOS and Linux (Electron). It starts `server.js` as its own process (“On this computer” mode) or shows an existing PrintDock (“Connect”), plus optionally `helper/printdock-slicer.js`. The server recognises PrintDock Desktop by `PRINTDOCK_DESKTOP=1` (platform check, updates via the installer).
+
+```bash
+cd desktop
+npm install
+npm start                 # run the app from source (uses the server in the repo)
+npm run dist              # installer for your own system in desktop/dist
+```
+
+`npm run dist` first assembles the program in `desktop/pd-server/` (`scripts/prepare.js`, same file list as updates) and takes the version from the main `package.json`. GitHub Actions builds the installers for all systems on every `v*` tag (`.github/workflows/release.yml`) and attaches them, together with the standalone reslice helpers, to the release. Settings and logs live in the user folder (`desktop.json`, `logs/`).
+
 ## Translations
 
 German texts are the keys; `public/i18n-en.js` maps them to English. To add a language, copy that file (e.g. `i18n-fr.js`), translate it, load it in `index.html` and register it with `PD_I18N.register('fr', …)`. `npm run check` reports missing translations.

@@ -5,3 +5,6 @@ tailscale/
 *.tmp
 # wird von "npm run ha-addon" bzw. der GitHub-Action erzeugt
 ha-addon/app/
+
+# versehentlich mit eingecheckte Arbeitskopie
+state/

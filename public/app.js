@@ -1485,10 +1485,11 @@ function alignSetNav() {
   const nav = $('.set-nav');
   if (!nav) return;
   const wrap = nav.parentElement;
-  const box = $('.set-main .sbox', wrap);
+  // erster Kasten der Seite – egal ob .sbox, .card oder Liste (sonst landete das Menü z. B. bei Home Assistant ganz unten)
+  const box = $('.set-main :is(.sbox,.card,.list,.set-sec,.sec)', wrap);
   if (!box || getComputedStyle(wrap).gridTemplateColumns.split(' ').length < 2) { nav.style.marginTop = ''; return; }
   const off = Math.max(0, Math.round(box.getBoundingClientRect().top - wrap.getBoundingClientRect().top));
-  nav.style.marginTop = `${off}px`;
+  nav.style.marginTop = off > 160 ? '' : `${off}px`;
 }
 window.addEventListener('resize', () => alignSetNav());
 
@@ -1763,6 +1764,7 @@ function connect() {
   es.addEventListener('remote', () => reload('remote'));
   es.addEventListener('portal', () => typeof onPortalLive === 'function' && onPortalLive());
   es.addEventListener('portalEvent', (e) => typeof onPortalEvent === 'function' && onPortalEvent(JSON.parse(e.data)));
+  es.addEventListener('portalShop', (e) => typeof onPortalShop === 'function' && onPortalShop(JSON.parse(e.data)));
   es.addEventListener('storage', () => reload('storage', 'autobackup'));
   es.addEventListener('firstLayer', () => reload('printers'));
   es.addEventListener('station', (e) => typeof onStationLive === 'function' && onStationLive(JSON.parse(e.data)));

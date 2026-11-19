@@ -1,0 +1,193 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>PrintDock</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f8; --card: #ffffff; --fg: #1d2030; --mut: #6b7084; --line: #dfe2ea;
+    --acc: #3f5bd8; --acc-soft: #e9edfc; --ok: #1f9d55; --bad: #d64545;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161c; --card: #1d2028; --fg: #e8eaf2; --mut: #9aa0b4; --line: #2e323d; --acc-soft: #252c4a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 24px 32px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  header img { width: 48px; height: 48px; }
+  h1 { font-size: 20px; margin: 0; }
+  .sub { color: var(--mut); margin: 0; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 22px 0 8px; font-weight: 600; }
+  .modes { display: grid; gap: 10px; }
+  .mode { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+  .mode:has(input:checked) { border-color: var(--acc); background: var(--acc-soft); }
+  .mode input { margin-top: 3px; accent-color: var(--acc); }
+  .mode b { display: block; }
+  .mode span { color: var(--mut); font-size: 13px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+  label.f { display: grid; gap: 4px; }
+  label.f > span { font-weight: 600; font-size: 13px; }
+  label.f > span.hint { font-weight: 400; font-size: 12.5px; }
+  .hint { color: var(--mut); font-size: 12.5px; margin: 0; }
+  input[type=text], input[type=number] { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+  input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input[type=text] { flex: 1; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .chk input { margin-top: 3px; accent-color: var(--acc); }
+  .chk b { display: block; font-weight: 600; }
+  button { font: inherit; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.go { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: default; }
+  .res { font-size: 13px; margin: 0; min-height: 1em; }
+  .res.ok { color: var(--ok); }
+  .res.bad { color: var(--bad); }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 12px; }
+  .ver { color: var(--mut); font-size: 12px; }
+  [hidden] { display: none !important; }
+  code { font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../assets/icon.png" alt="">
+    <div>
+      <h1 data-t="title"></h1>
+      <p class="sub" data-t="intro"></p>
+    </div>
+  </header>
+
+  <h2 data-t="howTitle"></h2>
+  <div class="modes">
+    <label class="mode"><input type="radio" name="mode" value="server"><div><b data-t="srvTitle"></b><span data-t="srvText"></span></div></label>
+    <label class="mode"><input type="radio" name="mode" value="connect"><div><b data-t="conTitle"></b><span data-t="conText"></span></div></label>
+  </div>
+
+  <div id="srv">
+    <h2 data-t="srvBox"></h2>
+    <div class="box">
+      <label class="f"><span data-t="port"></span><input type="number" id="port" min="1024" max="65535" style="max-width:140px"></label>
+      <p class="hint" data-t="portHint"></p>
+      <p class="hint"><span data-t="dataHint"></span> <code id="dataDir"></code></p>
+    </div>
+  </div>
+
+  <div id="con" hidden>
+    <h2 data-t="conBox"></h2>
+    <div class="box">
+      <label class="f"><span data-t="url"></span>
+        <div class="row"><input type="text" id="url" placeholder="http://homeassistant.local:3080" spellcheck="false"><button type="button" id="test" data-t="test"></button></div>
+      </label>
+      <p class="res" id="testRes"></p>
+      <p class="hint" data-t="urlHint"></p>
+    </div>
+  </div>
+
+  <h2 data-t="moreTitle"></h2>
+  <div class="box">
+    <label class="chk"><input type="checkbox" id="helper"><div><b data-t="helper"></b><span class="hint" data-t="helperText"></span></div></label>
+    <label class="f" id="codeRow" hidden><span data-t="code"></span><input type="text" id="helperCode" spellcheck="false" autocomplete="off"><span class="hint" data-t="codeHint"></span></label>
+    <label class="chk"><input type="checkbox" id="autostart"><div><b data-t="autostart"></b><span class="hint" data-t="autostartText"></span></div></label>
+  </div>
+
+  <div class="foot">
+    <span class="ver" id="ver"></span>
+    <button class="go" id="save" data-t="save"></button>
+  </div>
+</main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const DE = (q.get('lang') || 'de') === 'de';
+  const TX = {
+    title: ['Willkommen bei PrintDock', 'Welcome to PrintDock'],
+    intro: ['Drucker verwalten und überwachen – als Programm auf diesem Rechner.', 'Manage and monitor your printers – as an app on this computer.'],
+    howTitle: ['Wie soll PrintDock laufen?', 'How should PrintDock run?'],
+    srvTitle: ['Auf diesem Rechner', 'On this computer'],
+    srvText: ['PrintDock läuft hier. Gut ohne Home Assistant oder NAS – überwacht die Drucker aber nur, solange der Rechner an ist.', 'PrintDock runs here. Good without Home Assistant or a NAS – but it only monitors printers while this computer is on.'],
+    conTitle: ['Mit bestehendem PrintDock verbinden', 'Connect to an existing PrintDock'],
+    conText: ['PrintDock läuft schon in Home Assistant, auf dem NAS oder einem Pi. Dieses Programm ist das Fenster dazu.', 'PrintDock already runs in Home Assistant, on a NAS or a Pi. This app is the window to it.'],
+    srvBox: ['Server', 'Server'],
+    port: ['Port', 'Port'],
+    portHint: ['Unter dieser Adresse erreichen Slicer, Handy und Station PrintDock im Heimnetz. Ist der Port belegt, nimmt PrintDock den nächsten freien. Windows fragt beim ersten Start einmal nach der Firewall-Freigabe – bitte erlauben.', 'Slicers, phones and the station reach PrintDock at this port on your home network. If it is taken, PrintDock uses the next free one. Windows asks once for firewall access on first start – please allow it.'],
+    dataHint: ['Daten:', 'Data:'],
+    conBox: ['Verbindung', 'Connection'],
+    url: ['Adresse von PrintDock', 'PrintDock address'],
+    urlHint: ['Home-Assistant-Add-on: die direkte Adresse mit Port 3080, z. B. http://homeassistant.local:3080 (nicht die Seitenleisten-Adresse).', 'Home Assistant add-on: the direct address with port 3080, e.g. http://homeassistant.local:3080 (not the sidebar address).'],
+    test: ['Testen', 'Test'],
+    testing: ['Prüfe …', 'Checking …'],
+    testOk: ['PrintDock {v} gefunden.', 'Found PrintDock {v}.'],
+    testLogin: ['PrintDock gefunden (mit Login-Schutz – Anmeldung im Fenster).', 'Found PrintDock (login protected – sign in in the window).'],
+    testBad: ['Nicht erreichbar: {e}', 'Not reachable: {e}'],
+    moreTitle: ['Extras', 'Extras'],
+    helper: ['Umslice-Helfer auf diesem Rechner', 'Reslice helper on this computer'],
+    helperText: ['Slict Dateien mit dem hier installierten OrcaSlicer für andere Drucker um (PrintDock → Einstellungen → Umslicen). Ersetzt das separate Helfer-Programm.', 'Reslices files for other printers with the OrcaSlicer installed here (PrintDock → Settings → Reslicing). Replaces the separate helper program.'],
+    code: ['Kopplungscode', 'Pairing code'],
+    codeHint: ['Steht in PrintDock unter Einstellungen → Umslicen.', 'Shown in PrintDock under Settings → Reslicing.'],
+    autostart: ['Beim Anmelden starten', 'Start at login'],
+    autostartText: ['PrintDock startet unsichtbar im Hintergrund – das Fenster öffnest du über das Symbol in der Taskleiste bzw. Menüleiste.', 'PrintDock starts hidden in the background – open the window from the tray or menu bar icon.'],
+    save: ['Los geht’s', 'Let’s go'],
+    saveAgain: ['Speichern', 'Save'],
+    needUrl: ['Bitte die Adresse von PrintDock eintragen.', 'Please enter the PrintDock address.'],
+    needCode: ['Bitte den Kopplungscode eintragen.', 'Please enter the pairing code.'],
+  };
+  const t = (k, v = {}) => String(TX[k][DE ? 0 : 1]).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  document.documentElement.lang = DE ? 'de' : 'en';
+  document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
+  const $ = (id) => document.getElementById(id);
+
+  function sync() {
+    const mode = document.querySelector('input[name=mode]:checked')?.value || 'server';
+    $('srv').hidden = mode !== 'server';
+    $('con').hidden = mode !== 'connect';
+    $('codeRow').hidden = !(mode === 'connect' && $('helper').checked);
+  }
+  document.addEventListener('change', sync);
+
+  $('test').addEventListener('click', async () => {
+    const r = $('testRes');
+    r.className = 'res';
+    r.textContent = t('testing');
+    $('test').disabled = true;
+    const res = await window.pd.test($('url').value);
+    $('test').disabled = false;
+    if (res.ok) {
+      $('url').value = res.url;
+      r.className = 'res ok';
+      r.textContent = res.login ? t('testLogin') : t('testOk', { v: res.version });
+    } else {
+      r.className = 'res bad';
+      r.textContent = t('testBad', { e: res.error });
+    }
+  });
+
+  $('save').addEventListener('click', async () => {
+    const mode = document.querySelector('input[name=mode]:checked')?.value || 'server';
+    const s = { mode, url: $('url').value.trim(), port: Number($('port').value), helper: $('helper').checked, helperCode: $('helperCode').value.trim(), autostart: $('autostart').checked };
+    if (mode === 'connect' && !s.url) { $('testRes').className = 'res bad'; $('testRes').textContent = t('needUrl'); $('url').focus(); return; }
+    if (mode === 'connect' && s.helper && !s.helperCode) { $('helperCode').focus(); $('helperCode').placeholder = t('needCode'); return; }
+    $('save').disabled = true;
+    await window.pd.save(s);
+  });
+
+  window.pd.get().then((c) => {
+    document.querySelector(`input[name=mode][value=${c.mode}]`).checked = true;
+    $('url').value = c.url;
+    $('port').value = c.port;
+    $('helper').checked = c.helper;
+    $('helperCode').value = c.helperCode;
+    $('autostart').checked = c.autostart;
+    $('dataDir').textContent = c.dataDir;
+    $('ver').textContent = `PrintDock Desktop ${c.version}`;
+    if (!c.firstRun) {
+      $('save').textContent = t('saveAgain');
+      document.querySelector('h1').textContent = 'PrintDock';
+    }
+    sync();
+  });
+</script>
+</body>
+</html>

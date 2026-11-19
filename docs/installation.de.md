@@ -11,7 +11,7 @@ PrintDock läuft überall, wo Node.js 18+ oder Docker läuft. Daten liegen als J
 | Synology, QNAP, Unraid, TrueNAS, Server | [Docker](#docker-nas-server) |
 | Raspberry Pi 3/4/5 | [Docker](#docker-nas-server) oder [Installationsskript](#raspberry-pi-ohne-docker) |
 | Home Assistant OS / Supervised | [Add-on](#home-assistant-add-on) |
-| Windows, macOS, Linux-PC | [Node.js](#nodejs-windows-macos-linux) |
+| Windows, macOS, Linux-PC | [PrintDock Desktop](#printdock-desktop-windows-macos-linux) (Programm mit Installer) oder [Node.js](#nodejs-windows-macos-linux) |
 
 Fertige Images: `ghcr.io/codegulasch/printdock` für **amd64**, **arm64** und **armv7**.
 
@@ -65,6 +65,34 @@ Ein Pi 3 reicht für mehrere Drucker. Für RTSP-Kameras (Bambu X1/H2D/X2D) ist e
 2. **PrintDock** installieren, starten, *In Seitenleiste anzeigen* einschalten.
 
 Home Assistant und der Mosquitto-Broker werden automatisch verbunden. Läuft auf amd64, aarch64 (Pi 4/5, Green, Yellow) und armv7.
+
+## PrintDock Desktop (Windows, macOS, Linux)
+
+PrintDock als normales Programm – ohne Node.js, ohne Kommandozeile. Download unter [Releases](https://github.com/Codegulasch/printdock/releases/latest):
+
+| System | Datei |
+|---|---|
+| Windows 10/11 | `PrintDock-Setup-<version>-windows-x64.exe` |
+| macOS mit Apple-Chip (M1 …) | `PrintDock-<version>-mac-arm64.dmg` |
+| macOS mit Intel-Chip | `PrintDock-<version>-mac-x64.dmg` |
+| Linux | `PrintDock-<version>-linux-x86_64.AppImage` |
+
+Beim ersten Start fragt PrintDock Desktop, wie es laufen soll:
+
+- **Auf diesem Rechner** – PrintDock läuft im Programm selbst. Gut ohne Home Assistant oder NAS. Überwacht die Drucker aber nur, solange der Rechner an ist; für Dauerbetrieb sind Add-on, Docker oder Pi besser. Slicer, Handy und Station erreichen es unter `http://<ip-des-rechners>:3080`. Daten liegen im Benutzerordner (Windows `%APPDATA%\PrintDock\data`, macOS `~/Library/Application Support/PrintDock/data`), der Eingangsordner für Slicer-Exporte unter *Dokumente/PrintDock*.
+- **Mit bestehendem PrintDock verbinden** – das Programm ist das Fenster zu deinem PrintDock in Home Assistant, auf dem NAS oder dem Pi. Beim Add-on die direkte Adresse mit Port 3080 eintragen (z. B. `http://homeassistant.local:3080`).
+
+Dazu lässt sich der **Umslice-Helfer** einschalten – das separate Helfer-Programm braucht es dann nicht mehr. Läuft PrintDock im Programm selbst, koppelt er sich automatisch, sonst den Kopplungscode aus *Einstellungen → Umslicen* eintragen.
+
+Fenster schließen lässt PrintDock im Hintergrund weiterlaufen – erreichbar über das Symbol in der Taskleiste (Windows/Linux) bzw. der Menüleiste (macOS). Dort auch: im Browser öffnen, Einstellungen, *Beim Anmelden starten*, Protokolle und Beenden. „Öffnen in OrcaSlicer/Bambu Studio …“ öffnet den Slicer wie im Browser.
+
+**Updates:** PrintDock Desktop sieht alle 6 Stunden auf GitHub nach und meldet eine neue Version. Den neuen Installer einfach drüber installieren – Daten und Einstellungen bleiben erhalten.
+
+**Warnung beim ersten Start:** PrintDock Desktop ist (noch) nicht signiert.
+
+- **Windows** zeigt „Der Computer wurde durch Windows geschützt“ → *Weitere Informationen* → *Trotzdem ausführen*. Beim ersten Start im Modus „Auf diesem Rechner“ fragt die Firewall nach dem Netzwerkzugriff – für private Netzwerke erlauben, sonst erreichen Slicer und Handy PrintDock nicht.
+- **macOS** blockt den ersten Start („kann nicht geöffnet werden“) → *Systemeinstellungen → Datenschutz & Sicherheit* → ganz unten bei PrintDock *Trotzdem öffnen*. Meldet macOS, die App sei „beschädigt“, einmal im Terminal `xattr -cr /Applications/PrintDock.app` ausführen.
+- **Linux:** die AppImage-Datei ausführbar machen (`chmod +x PrintDock-*.AppImage`) und starten.
 
 ## Node.js (Windows, macOS, Linux)
 

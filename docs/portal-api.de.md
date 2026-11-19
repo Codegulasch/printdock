@@ -51,11 +51,31 @@ Aufbau eines Auftrags: siehe [englische Fassung](portal-api.md#orders). `weight_
 | `generator` | GET | Teile des Generators → `{ teile: [{ id, name, kurz, material, quelle: mit|eigen, aktiv, vorschau, url }], materials, page }`. `vorschau` öffnet den Generator auch für ausgeblendete Teile |
 | `generator_scad&id=<id>` | GET | OpenSCAD-Quelltext → `{ scad }` |
 | `generator_save` | POST | `{ teile: [{ id, name?, kurz?, material?, aktiv? }] }` – Reihenfolge der Liste = Reihenfolge im Generator |
-| `generator_upload` | POST | `{ id?, name, kurz, material, aktiv, scad }` – neues eigenes Teil oder neue Fassung (max. 300 KB, ohne include/use/import, mindestens ein Regler) |
+| `generator_upload` | POST | `{ id?, name, kurz, material, aktiv, scad }` – neues eigenes Teil oder neue Fassung (max. 300 KB, eingebundene Bibliotheken müssen vorhanden sein, kein import/surface, mindestens ein Regler) |
 | `generator_delete` | POST | `{ id }` – nur eigene Teile; eine eigene Fassung eines mitgelieferten Teils macht das Original wieder sichtbar |
+| `generator_lib&name=<x.scad>` | GET | Quelltext einer Bibliothek → `{ scad }`. `generator` liefert außerdem `libs: [{ name, size, teile }]` und je Teil `libs` (gebraucht, auch verschachtelt) und `fehlt` |
+| `generator_lib_upload` | POST | `{ name, scad }` – Bibliothek speichern (einfacher Dateiname, max. 300 KB). Teile binden sie mit `use <name>` / `include <name>` ein |
+| `generator_lib_delete` | POST | `{ name }` – nur, wenn kein Teil sie braucht |
 | `werkstatt` | POST | Schnappschuss für Werkstatt live `{ hinweis, drucker: [{ name, farbe, status, was, material, fortschritt, fertig_um }] }` |
 
 Die Liste der Einstellungs-Schlüssel steht in der [englischen Fassung](portal-api.md#settings-materials-maintenance). Ab Portal 1.6 liefert `config` zusätzlich `legal: { agb_vorlage, widerruf_vorlage, fehlt, aktiv, seiten }` – die aus den aktuellen Angaben erzeugten Vorlagen der AGB und der Widerrufsbelehrung, fehlende Pflichtangaben und die Adressen der Seiten. Die Wartungsziele legt das Portal fest – PrintDock zeigt an, was `wartung` liefert, mit Name, Domain und Farbe.
+
+## Shop (ab Portal 1.7)
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `shop` | GET | `{ items: [{ id, slug, nr, name, category, short, description, specs, price, weight_g, max_qty, visible, show_soldout, generator_id, images, image_urls, sold30, url, variants: [{ id, name, color, stock, min_stock, file, watchers }] }], settings, paypal_ready, unseen, counts, categories, page, legal }` |
+| `shop_item` | POST | Artikel anlegen (`id` fehlt/0) oder ändern; `variants` ohne `id` sind neu, fehlende werden gelöscht. `stock` nur bei neuen Varianten mitschicken – sonst `shop_stock` |
+| `shop_item_delete` | POST | `{ id }` |
+| `shop_stock` | POST | `{ variant_id, delta }` oder `{ variant_id, set }` → `{ stock }`. Geht eine Variante von 0 auf mehr, bekommen wartende Interessenten („Benachrichtigen“) eine Mail |
+| `shop_image` | POST | Bild als Rohdaten (JPG, PNG, WebP, max. 15 MB) → `{ name, url }`; `name` in `images` des Artikels eintragen |
+| `shop_orders[&status=offen,bezahlt]` | GET | Bestellungen → `{ orders: [{ id, number, status, created_at, paid_at, reserved_until, customer, delivery, ship_name, ship_price, subtotal, total, weight_g, pay_method, tracking, note, unseen, status_url, items, log }], unseen }` |
+| `shop_order&id=<id>` | GET | eine Bestellung |
+| `shop_order_status` | POST | `{ id, status: bezahlt|versendet|abgeholt|storniert, tracking?, notify? }` – storniert bringt die Ware zurück ins Lager |
+| `shop_seen` | POST | `{ id }` oder `{ all: true }` |
+| `shop_paypal_test` | POST | Zugangsdaten bei PayPal prüfen |
+
+Status einer Bestellung: `offen` (wartet auf Zahlung, Ware reserviert bis `reserved_until`) → `bezahlt` → `versendet` bzw. `abgeholt`; außerdem `storniert` und `abgelaufen` (nicht rechtzeitig bezahlt, Ware zurück im Lager). Die Shop-Einstellungen (`shop_on`, `shop_versand`, `shop_pack_g`, `shop_free_from`, `shop_abholung`, `shop_paypal`, `shop_ueberweisung`, `shop_bank`, `shop_transfer_days`, `shop_reserve_min`, `paypal_client`, `paypal_secret`, `paypal_mode`) gehen über `config`; `paypal_secret` wird nie ausgegeben (`paypal_secret_set` zeigt, ob eins gespeichert ist), leer lässt es unverändert. `ping` meldet `features: [..., "shop"]` und `shop_unseen`.
 
 ## Statusseiten für Kunden
 
