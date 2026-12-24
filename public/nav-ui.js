@@ -7,7 +7,7 @@ function navAllOrdered() {
   const cfg = navCfg();
   const all = NAV_ALL.filter((g) => g.g !== 'set').map((g) => ({ ...g, v: g.v.filter((v) => on(v[2])) })).filter((g) => g.v.length);
   if (!cfg.order?.length) return all;
-  const pos = (g) => { const i = cfg.order.indexOf(g.g); return i < 0 ? 900 + NAV_ALL.indexOf(NAV_ALL.find((x) => x.g === g.g)) : i; };
+  const pos = (g) => { const i = navOrderIndex(cfg.order, g.g); return i < 0 ? 900 + NAV_ALL.indexOf(NAV_ALL.find((x) => x.g === g.g)) : i; };
   return all.sort((a, b) => pos(a) - pos(b));
 }
 

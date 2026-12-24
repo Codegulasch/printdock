@@ -49,6 +49,7 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 - **Spulenlager** mit Belegung von AMS, ACE und Werkzeugköpfen, automatischer Abbuchung nach jedem Druck, Kosten und Warnung bei knappen Spulen
 - **Reservierung** für alle offenen Drucke, **Einkaufsliste** mit Shop-Link, „Bestellt“ und „Angekommen“
 - **Feuchte**: Überwachung von AMS/ACE, Home-Assistant-Sensoren und Stationen; **Feuchte-Check vor dem Start** („erst trocknen, dann automatisch starten“); **Trocknen per Knopf**
+- **WLED-Statuslicht** (Modul): ein LED-Streifen je Drucker zeigt frei (grün), druckt (blau mit Fortschrittsbalken), wartet (gelb) und Störung (rot), blinkt am Druckende kurz
 - **PrintDock Station** (ESP32 mit NFC, Waage, Feuchtesensor – zum Selberbauen, Gehäuse noch in Arbeit) als **Arbeitsplatz**: Spule auflegen → erkannt, gewogen, mit Knopf direkt ins freie Fach; neue Tags anlegen oder zuordnen, Verlauf, Hinweis von überall und **Inventur**
 - **RFID/NFC-Tags mit dem Handy** lesen und beschreiben (Chrome auf Android); Spulen-Etiketten mit QR-Code
 - **Spoolman** optional – Bestand übernehmen und Verbrauch zurückmelden
@@ -58,6 +59,9 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 - **Statuslink je Auftrag**: Fortschritt, Termin, voraussichtliches Ende, Nachbearbeitung und Fotos der fertigen Teile – ohne Kosten, ohne Anmeldung
 - **Eigener Status-Server** (`relay/`): Kunden-Links funktionieren von überall, ohne das Heimnetz zu öffnen – als **PHP für normales Webhosting** oder als Node.js/Docker
 - **Etiketten** für fertige Teile mit QR-Code zum Statuslink
+- **Verkauf**: Bestellungen aus Etsy (weitere Kanäle folgen) in einem Eingang – Artikel einmal einem Teil zuordnen, PrintDock legt den Auftrag an, *Versenden* meldet die Sendungsnummer zurück; GoBD-Rechnungen mit E-Rechnung und DATEV-Export, Lieferschein, Kunden, Lager, Regeln, DHL-Etiketten und Versandkartons für den Laser (LightBurn-Projekt mit persönlicher Gravur). Siehe [Verkauf](docs/sales.de.md)
+- **Aufträge** als ein Bereich: Eingang (Etsy, Druckportal, Portal-Shop in einer Liste), Aufträge, Bibliothek (Teile, Dateien, Modelle), Kunden, Rechnungen, Lager, Versandkartons und Einrichtung.
+- **Modelle (OpenSCAD)**: parametrische Modelle direkt in PrintDock – Customizer als Formular, 3D-Vorschau auch am Handy, Druckdatei mit einem Klick, personalisierte Teile für Bestellungen. Siehe [Modelle](docs/models.de.md)
 - **Druckportal**: Anfragen, Angebote und Einstellungen des eigenen Portals direkt in PrintDock, bestätigte Aufträge abholen, Fortschritt zurückmelden und **Werkstatt live** – eine öffentliche Seite „Was druckt gerade?“ mit Spitznamen der Drucker
 
 ### Home Assistant

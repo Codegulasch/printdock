@@ -18,6 +18,7 @@ const EVENTS = [
   { id: 'portalRequest', label: 'Neue Anfrage im Druckportal', defaultOn: true },
   { id: 'portalAnswer', label: 'Kunde antwortet im Druckportal', defaultOn: true },
   { id: 'portalShop', label: 'Neue Bestellung im Shop', defaultOn: true },
+  { id: 'salesOrder', label: 'Neue Bestellung (Verkauf: Etsy …)', defaultOn: true },
 ];
 
 const STYLE = {
@@ -37,6 +38,7 @@ const STYLE = {
   portalRequest: { emoji: '📨', tag: 'incoming_envelope', priority: 4 },
   portalAnswer: { emoji: '🤝', tag: 'handshake', priority: 4 },
   portalShop: { emoji: '🛒', tag: 'shopping_cart', priority: 4 },
+  salesOrder: { emoji: '🛍️', tag: 'shopping_bags', priority: 4 },
   test: { emoji: '🔔', tag: 'bell', priority: 3 },
 };
 
@@ -316,6 +318,20 @@ function buildMessage(event, printer, status, entry) {
       lines.push(tr('Versenden in PrintDock unter Druckportal → Shop-Bestellungen.'));
       break;
     }
+    case 'salesOrder': {
+      const list = entry?.orders || [];
+      const cur = (v, c) => `${Number(v || 0).toFixed(2).replace('.', ',')} ${c === 'EUR' || !c ? '€' : c}`;
+      title = list.length === 1
+        ? tr('Neue {ch}-Bestellung: {nr}', { ch: list[0].channelLabel, nr: list[0].number })
+        : tr('{n} neue Bestellungen', { n: list.length });
+      for (const o of list.slice(0, 5)) {
+        const items = (o.items || []).map((it) => `${it.qty}× ${it.title}${it.variant ? ` (${it.variant})` : ''}`).join(', ');
+        lines.push(`• ${o.channelLabel} ${o.number} · ${o.buyer?.name || '?'} · ${cur(o.total, o.currency)}${items ? ` · ${items}` : ''}`);
+      }
+      if (list.some((o) => o.status === 'zuordnen')) lines.push(tr('Noch nicht alle Artikel zugeordnet – Verkauf → Artikel-Zuordnung.'));
+      else if (list.some((o) => o.production)) lines.push(tr('Auftrag ist angelegt.'));
+      break;
+    }
     case 'maintenance':
       title = tr('{p}: Wartung fällig', { p: name });
       for (const t of entry?.tasks || []) lines.push(`• ${tr(t)}`);
@@ -364,7 +380,7 @@ class Notifier {
 
     const msg = buildMessage(event, printer, status, entry);
     const wantsImage = channels.some((c) => c.attachImage && CHANNELS[c.type]?.image);
-    const image = wantsImage && status?.camera && !['maintenance', 'filamentLow', 'humidity', 'dryingDone', 'update', 'portalRequest', 'portalAnswer', 'portalShop'].includes(event) ? await this.getSnapshot(printer.id) : null;
+    const image = wantsImage && status?.camera && !['maintenance', 'filamentLow', 'humidity', 'dryingDone', 'update', 'portalRequest', 'portalAnswer', 'portalShop', 'salesOrder'].includes(event) ? await this.getSnapshot(printer.id) : null;
     await Promise.allSettled(channels.map((c) => this.sendTo(c, msg, c.attachImage ? image : null)));
   }
 

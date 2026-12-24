@@ -1,5 +1,107 @@
 # Changelog
 
+## 0.35.0
+- **New look**: calmer, more professional interface – Inter typeface (bundled, no more Google Fonts), quieter colours with clear status colours (idle green, printing blue, waiting yellow, fault red), sentence-case labels, compact buttons, light and dark
+- **Sidebar** with sections (Production, Stock, Operations), counters as text and a **search over everything** (Ctrl/⌘ + K): pages, printers, orders, files, spools
+- **Today**: status bar per state and a new **schedule timeline** – what each printer is printing and what the queue will put on it over the next hours, with a "now" line
+- **Printers**: uniform tiles (camera or preview, state, progress, three key values); click a tile for all details in the side panel (bottom sheet on phones)
+- **Orders**: key figures, tabs and a proper table with parts progress, due date, source, status and amount
+
+## 0.34.0
+- **WLED status light** (new module, off by default – Settings → Features): a WLED LED strip per printer shows its state – idle green, printing blue with a progress bar, waiting yellow (paused or plate to clear), fault red, off when the printer is unreachable. Blinks green briefly when a print finishes. Set it up per printer (address, segment, brightness) with a **Test light** button; several printers can share one strip via segments
+
+## 0.33.1
+- Fixed: **Pair PrintDock Screen** did nothing when clicked (the button was wired to the wrong dialog)
+
+## 0.33.0
+- **PrintDock Screen** (own touchscreen UI for the Snapmaker U1, separate project): edit a Klipper printer → **Pair PrintDock Screen**. PrintDock puts its address and key into the printer's Klipper config; the display then shows the next jobs for this printer (with start), assigns spools from stock to T0–T3 and ticks off maintenance
+- New compact API for the display: `GET /api/screen/<printer>` plus `start`, `assign`, `maint`
+
+## 0.32.0
+- **One sales system for every channel.** Etsy, the portal shop and print-on-demand orders from the print portal now all run through *Sales*: job or stock, shipping with tracking number, invoice, delivery note, customer card, DHL label
+- **New: Business → Items** – one item list for every channel. An item has variants (e.g. colours); each variant says what gets printed (part, file, personalised model or a set) and keeps its own stock of finished pieces. *Reprint* prints all parts of a variant for stock. Pictures, texts, price, weight and shipping box live on the item
+- **Portal shop as a sales channel** (needs print portal 1.8): items are maintained in PrintDock and published to the shop with pictures, texts and stock. On first connect PrintDock takes over the existing shop items once. Paid shop orders ship straight from stock (booked out, stock reported back to the portal) or become a job; pick-ups are reported as "picked up"
+- **Print-on-demand as a sales channel:** portal jobs become orders once the customer accepts the quote (amount = quote + shipping). *Create job* takes over the uploaded files; shipping reports status and tracking number to the portal. For a DHL label without an address in the order, the label uses the address from the customer card
+- **One stock:** the shop's stock now comes from PrintDock's stock – no second stock in the portal any more
+- **Etsy listings are linked to an item variant** (replaces *Listing mapping*); existing mappings were converted into items automatically, the stock of a part that belonged to just one listing moves to the variant
+- Settings → Sales → Channels shows the portal shop and print portal next to Etsy (no credentials needed)
+- *Today* shows orders to ship and items running low across all channels
+- Print portal **1.8** (separate upload): items with PrintDock ID, bulk stock update, order lines carry the item ID
+
+
+## 0.31.1
+- **Only one menu:** the sub-pages of the open area now unfold right in the left sidebar (indented, with their counts) instead of a second side menu inside the page – pages get their full width back. Settings work the same way
+
+## 0.31.0
+- **Streamlined menu – eight fixed areas, no more tabs at the top:** *Today · Printers · Jobs · Library · Filament · Business · Websites · Settings*. Areas with several pages have a side menu inside the page (like Settings); work areas use a slim one so the content keeps its width. On phones the side menu becomes a swipe row. All page addresses stay the same; a saved menu order keeps working
+  - **Printers:** overview, queue, maintenance, archive and statistics together
+  - **Library:** parts, files, models and reslicing
+  - **Business** (with Sales): customers, invoices, stock, shipping boxes
+  - **Websites** (with a print portal): maintenance mode for all sites and the portal, connection, shop items, shipping & payment, materials, prices, generator, mail texts, legal, portal settings
+  - **Settings → Sales:** channels, listing mapping, rules, company & documents (previously "Setup" under Jobs)
+- **Jobs is one list:** every order, request and your own production jobs are one row each with one status, from arrival to shipping. Production progress (e.g. 3/8) sits on the order; your own jobs open in the usual job dialog. *Print planning* shows the detailed production view, *New job* creates one
+- Side-menu items show their counts (e.g. new orders)
+
+
+## 0.30.0
+- **New area "Jobs" (Aufträge):** sales, print portal, models, files and jobs are now one menu item with tabs – *Inbox · Jobs · Library (Parts, Files, Models) · Sales (Customers, Invoices, Stock, Shipping boxes) · Setup*. Usable without selling: Inbox and the sales tabs only appear once Sales or a print portal is switched on. All pages keep their addresses; a saved menu order keeps working
+- **Inbox:** every order and request in one list – Etsy orders, print-portal requests and quotes, portal-shop orders. One status for all (*Needs you · Waiting for customer · In production · Ready to ship · Done*), the next step per entry ("Write quote", "Map listing", "Ship" …), filter by status and source, search. A click opens the order where it's handled
+- **One customer base:** customers from the print portal and the portal shop join the sales customers (from "confirmed" / "paid" on, plain requests are not stored). The customer card lists orders from every source
+- **Setup** with its own side menu: channels, listing mapping, rules, company & documents, and everything for the print portal (connection, maintenance, shop items, shipping & payment, materials, prices, mail texts, generator, legal, portal settings)
+- Sidebar shows one summed number per menu item instead of several
+
+## 0.29.3
+- **Fix – flickering previews in Files and Parts:** both pages were rebuilt completely on every live update (printer status, queue …), so all thumbnails reloaded every second. They now update in place like every other page
+- **Fix – sections closing by themselves:** expandable sections (e.g. *Settings* under Models) no longer snap shut on live updates – everywhere in PrintDock
+- **Models can be deleted** (list and editor); print files and parts already created are kept. Editor also offers the .scad download
+- Mobile: pages no longer scroll sideways in Shipping boxes, Reslicing, Remote access and the printer settings
+- Clear message instead of "Invalid URL" when registering the dashboard card without a Home Assistant connection
+
+## 0.29.2
+- **Fix – Models could take PrintDock down:** rendering on the server kept OpenSCAD's memory (several hundred MB for large models) and could get the whole PrintDock process killed on small machines (e.g. a Home Assistant VM). Each server render now runs in its own short-lived thread that frees everything afterwards
+- **No silent server fallback any more:** if a browser can't run OpenSCAD itself, the editor says why and offers *Render on the PrintDock server* instead of quietly loading the server
+- Browser rendering is sturdier: engine is handed to the render thread only if the browser supports it (otherwise the thread loads it itself), fresh thread after large models, time limit, clear error if the engine doesn't start
+- Personalised parts for orders: at most two automatic attempts, so a failing render can't loop on every start
+
+## 0.29.1
+- **Models: rendering moves to your computer.** The editor now runs OpenSCAD in the browser of the device you're using (background worker, engine compiled once and cached) instead of on the PrintDock server – on a Mac much faster than in a Home Assistant VM. Falls back to the server if the browser can't
+- **3D preview via the graphics card (WebGL):** models with hundreds of thousands of triangles rotate smoothly
+- **Preview: fast** – renders with `$preview = true` and capped `$fn`/`$fa`/`$fs`; STL and print files always full quality
+- STL download and *Create print file* use the result computed in the browser (uploaded to PrintDock), no second render on the server
+- Server rendering is faster too: the engine is compiled once instead of on every render
+- Status shows where and how long a model was computed
+
+## 0.29.0
+- **Models (OpenSCAD, new menu item):** parametric models right inside PrintDock. OpenSCAD 2025 runs on the PrintDock server as WebAssembly (Manifold engine, CGAL as fallback) in its own thread with a time limit – so editing and previewing also works on a phone
+- **Customizer as a form:** parameters are read by OpenSCAD itself – sections, labels from comments, sliders, drop-downs, checkboxes, vectors – with reset per field and **presets**. Code tab with line numbers, Ctrl+Enter / Ctrl+S, errors with jump to line
+- **3D preview** to rotate and zoom (touch too), size, volume and weight estimate, results are cached
+- **Print file in one click:** STL into Files, assigned to a new or existing part, optionally sliced straight away via reslicing
+- **Libraries & fonts** for all models: .scad files, ZIPs such as BOSL2, own fonts (DejaVu Sans included)
+- **Sales:** map a listing to a model – personalisation, variation, first name, name or order number fill parameters; PrintDock renders a part per order (identical values are reused), then creates the job and, with reslicing on, slices it for printers with a learned profile
+- New dependency: openscad-wasm-prebuilt (OpenSCAD 2025.01, GPL-2.0-or-later, runs as separate program)
+
+## 0.28.0
+- **Shipping boxes (Sales → Shipping boxes):** cut corrugated boxes with the laser – mailer box with lid (FEFCO 0427, no glue) and folding carton (FEFCO 0201). Enter the inside size, PrintDock calculates the blank with creases, kerf compensation, outside size and box weight, with a live preview
+- **LightBurn project (.lbrn2)** with ready layers (C00 engrave, C01 crease, C02 cut) and laser settings per material; SVG and DXF too. Material profiles with thickness, grammage, kerf, perforation or scored creases. Work area preset for the Snapmaker Ray (600 × 400 mm)
+- **Sheets:** as many identical boxes as fit on a sheet, or boxes for several orders mixed on sheets – each with its own engraving – and a "lasered" mark per order
+- **Shipping format check:** outside size and weight against your formats (DHL Kleinpaket, DHL Paket, editable), with the inside height that still fits a Kleinpaket
+- **Linked to sales:** box and weight per listing, box and shipping weight (goods + box + padding) in the order, personal engraving per order (e.g. "Danke, {vorname}!"), DHL label takes over weight and Kleinpaket
+- New dependency: clipper-lib (outline union and kerf offset)
+
+## 0.27.0
+- **Sales (new, switch on under *Settings → General → Features*):** orders from your sales channels in one inbox – starting with **Etsy**, more channels (eBay, Shopify, WooCommerce) will follow. Each channel can be switched on and off on its own
+- **Etsy:** connect your shop with your own Etsy app (keystring + shared secret, login via Etsy with PKCE – no password in PrintDock). PrintDock fetches paid, unshipped orders on a schedule (default every 10 minutes) and keeps the login alive by itself. If the browser can't return to PrintDock after approval, paste the address instead
+- **Listing mapping** (*Sales → Listing mapping*): link each Etsy listing (by SKU or listing/variation) once to a part or file – also **sets** with several parts and quantities, plus pieces per plate. Then PrintDock **creates the job automatically** for new orders (optionally straight into the queue). Personalisation, buyer message and gift note end up in the job notes; *ship by* becomes the due date
+- **Orders** (*Sales → Orders*): new, to map, in production, ready to ship, shipped. *Ship* with carrier and tracking number reports it to Etsy (buyer gets Etsy's shipping email); afterwards the finished job is archived. *From stock* skips printing. Packing slips for everything ready to ship. Orders shipped or cancelled directly on Etsy are synced back
+- Notification event "New order (Sales: Etsy …)" (switched on once for existing channels)
+- **Invoices (GoBD):** drafts, finalise with sequential numbers, immutable documents in an append-only journal secured by a SHA-256 hash chain (incl. PDF/XML checksums), corrections only via cancellation invoice, *Check* for changed documents/files and number gaps. PDFs are PDF/A-3 with embedded Factur-X/ZUGFeRD e-invoice (EN 16931); XRechnung file for business customers. Small business (§ 19 UStG) supported. Invoices manually, as draft on order import or finalised automatically on shipping
+- **Export for your tax advisor:** document package (ZIP), DATEV posting batch (EXTF 700, SKR 03/04), sales ledger CSV, process documentation template
+- **Delivery notes** with own number range, **customers** created from orders (customer number, orders, revenue, invoices, company/VAT ID)
+- **Stock:** finished parts with minimum stock, *from stock* deducts, *reprint* credits finished pieces, movements log. **Report stock to Etsy** per listing (stock-based or fixed quantity for print on demand) – needs a reconnect for the new Etsy permission
+- **Rules** for new orders: conditions (channel, item/SKU, country, amount, message/personalisation, gift) → tag, hold, from stock, priority, queue
+- **DHL labels** (Parcel DE Shipping API v2): sandbox and live, domestic and EU, label PDF, tracking number taken over when shipping, cancel labels
+- New dependencies: pdf-lib, @pdf-lib/fontkit (PDF creation); DejaVu Sans font and sRGB profile bundled
+
 ## 0.26.0
 - **PrintDock Desktop:** PrintDock as a regular app for Windows, macOS and Linux – installer, own window, icon in the tray / menu bar, start at login. On first start you choose: run PrintDock **on this computer** (no Node.js needed) or **connect to an existing PrintDock** (Home Assistant add-on, NAS, Pi). Download under *Releases* on GitHub
 - **Reslice helper built in:** PrintDock Desktop can run the reslice helper in the background – no separate helper program needed. If PrintDock runs inside the app, it pairs automatically

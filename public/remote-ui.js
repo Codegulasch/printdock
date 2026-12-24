@@ -198,7 +198,7 @@ function portalHTML() {
         <input type="color" data-pwf="color" value="${esc(p.color)}" style="width:2.6rem;height:2.2rem;padding:2px;border-radius:8px">
         ${tgl('data-pwf="show"', p.show)}
       </div></div>`).join('');
-  return `<h3 class="shead">${t('Druckportal')}</h3>
+  return `<h3 class="shead" id="portal">${t('Druckportal')}</h3>
     <div class="sbox">
       ${row(`${t('Druckportal')} ${pill}`, t('Bestätigte Aufträge aus deinem Druckportal (z. B. druck.example.com) automatisch übernehmen: Modelldateien in die Bibliothek, Auftrag mit Positionen und Statuslink. Der Fortschritt geht zurück ans Portal. PrintDock verbindet sich dabei nur nach draußen.'), tgl('data-pt-on', P.enabled))}
       ${st.ok === false && P.enabled ? `<div class="rm-note bad">${esc(t(st.error || ''))}</div>` : ''}

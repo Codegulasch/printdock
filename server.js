@@ -15,13 +15,16 @@ const { Production } = require('./lib/production');
 const { Filament } = require('./lib/filament');
 const demoData = require('./lib/demo-data');
 const { HomeAssistant } = require('./lib/homeassistant');
+const { Wled } = require('./lib/wled');
 const app = require('./lib/app');
 const stats = require('./lib/stats');
 const hms = require('./lib/hms');
 let ha = null; // wird nach Produktion/Filament angelegt
+let wled = null; // WLED-Statuslicht (Modul „wled“)
 let relay = null; // Status-Server für Kunden-Links
 let portal = null; // Druckportal: Aufträge abholen, Status zurückmelden, Werkstatt live
 let archive = null; // Archiv aller Drucke (auch am Drucker/im Slicer gestartete)
+let sales = null; // Verkauf (Etsy …), Rechnungen, Lager
 
 const PORT = Number(process.env.PORT) || 3080;
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
@@ -59,7 +62,7 @@ const savePrinters = () => writeJson(PRINTERS_FILE, printerConfigs);
 const saveHistory = () => writeJson(HISTORY_FILE, history.slice(-HISTORY_MAX));
 const saveChannels = () => writeJson(CHANNELS_FILE, channels);
 // Neue Ereignisse fürs Druckportal: in bestehenden Kanälen einmalig einschalten
-for (const ev of ['portalRequest', 'portalAnswer']) {
+for (const ev of ['portalRequest', 'portalAnswer', 'salesOrder']) {
   if (!channels.some((c) => !c.knownEvents?.includes(ev))) continue;
   for (const c of channels) {
     if (c.knownEvents?.includes(ev)) continue;
@@ -107,7 +110,9 @@ const cameras = new CameraManager();
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
-  if (event === 'production') portal?.changed();
+  if (event === 'production') wled?.refreshAll();
+  if (event === 'printers') wled?.changed();
+  if (event === 'production') { portal?.changed(); sales?.onProduction(); }
   if (!ha) return;
   if (event === 'printers') setTimeout(() => ha.publishDiscovery(), 500);
   if (['production', 'history'].includes(event)) relay?.changed();
@@ -241,6 +246,7 @@ ha = new HomeAssistant({
   port: PORT,
 });
 CHANNELS.homeassistant.ha = ha;
+wled = new Wled({ printers: () => printerConfigs, runtime, production });
 
 const ACTIVE = new Set(['preparing', 'printing', 'paused']);
 const ENDED = { finished: 'erfolgreich', cancelled: 'abgebrochen', error: 'fehlgeschlagen' };
@@ -461,10 +467,33 @@ portal = new Portal({
   // Shop: neue bezahlte Bestellung bzw. Bestellung per Überweisung
   notifyShop: (orders) => notifier.dispatch('portalShop', { id: 'druckportal', name: 'Druckportal' }, null, { orders }).catch((err) => console.warn(err.message)),
   shopEvents: (list) => broadcast('portalShop', list),
+  salesShop: () => app.moduleOn('sales') && sales?.chReady('shop'),
   // neue Ereignisse → Einblendung in der Oberfläche
   events: (list) => broadcast('portalEvent', list),
   changed: () => broadcast('portal', null),
 });
+
+// Verkauf: Bestellungen aus Verkaufskanälen (Etsy …) → Auftrag → Versand mit Sendungsnummer zurück an den Kanal
+const { Sales } = require('./lib/sales');
+const { Invoices } = require('./lib/invoices');
+const invoices = new Invoices({ broadcast, audit: (e) => audit.log({ user: 'Rechnungen', method: 'POST', path: `invoices/${e.action} ${e.number}` }) });
+sales = new Sales({
+  production,
+  broadcast,
+  portal: () => (portal.on ? portal : null),
+  invoices,
+  moduleOn: () => app.moduleOn('sales'),
+  scadOn: () => app.moduleOn('scad'),
+  // neues personalisiertes Teil: für alle Drucker mit gelerntem Profil umslicen lassen (wenn eingeschaltet)
+  onScadPart: (partId) => {
+    if (!app.moduleOn('reslice')) return;
+    for (const p of reslice.view().profiles.filter((x) => x.learned)) reslice.createJob({ partId, printerId: p.printerId, by: 'Verkauf' }).catch((err) => console.warn(`Umslicen: ${err.message}`));
+  },
+  notify: (orders) => notifier.dispatch('salesOrder', { id: 'verkauf', name: 'Verkauf' }, null, { orders }).catch((err) => console.warn(err.message)),
+});
+sales.start();
+// Shop- und Auftragsdruck-Bestellungen des Druckportals laufen als Verkaufskanäle
+require('./lib/channels').setPortal(portal);
 
 /** Nach dem Druck: Stromverbrauch und Foto des fertigen Teils an den Verlaufseintrag hängen */
 async function finishExtras(cfg, rt, job, entry) {
@@ -577,6 +606,7 @@ async function startPrinter(cfg) {
     }
     if (ACTIVE.has(status.state)) ha.cancelAutoOff(cfg.id);
     ha.publishState(cfg);
+    wled.onStatus(cfg, status, entry);
     broadcast('status', { id: cfg.id, status });
   });
   try {
@@ -633,6 +663,10 @@ function validatePrinter(body, existing) {
     autoOff: st.autoOff === true || st.autoOff === 'true',
     autoOffDelay: Math.max(1, Math.min(240, Number(st.autoOffDelay) || 10)),
     autoOffMaxTemp: Math.max(30, Math.min(120, Number(st.autoOffMaxTemp) || 50)),
+    wledHost: require('./lib/wled').cleanHost(st.wledHost),
+    wledSeg: Math.max(0, Math.min(31, Number(st.wledSeg) || 0)),
+    wledBri: Math.max(1, Math.min(255, Number(st.wledBri) || 128)),
+    wledProgress: st.wledProgress !== false && st.wledProgress !== 'false',
     ...require('./lib/startrules').cleanRules(st),
   };
   return { name, driver: body.driver, settings, config: validateFields(Driver.meta.fields, body.config, prev) };
@@ -748,6 +782,7 @@ const APP_VERSION = require('./package.json').version;
 const audit = require('./lib/audit');
 /** Was Bediener (Rolle „operator“) ändern dürfen: Druckbetrieb, Filament am Drucker, Nachbearbeitung */
 const OPERATOR_WRITES = [
+  /^scad\/[^/]+\/(render|export)$/, /^scad\/params$/,
   /^queue$/, /^queue\/[^/]+$/, /^queue\/[^/]+\/(start|dry-start|dry-cancel|resolve|requeue)$/, /^queue\/reorder$/,
   /^printers\/[^/]+\/(plate-clear|command|power)$/,
   /^history\/[^/]+\/(fail|unfail|requeue|dismiss)$/, /^archive\/[^/]+\/(assign|reprint)$/,
@@ -756,6 +791,7 @@ const OPERATOR_WRITES = [
   /^reslice\/jobs(\/[^/]+(\/retry)?)?$/, /^reslice\/dismiss$/,
   /^rfid(\/.*)?$/, /^stations\/[^/]+\/(weigh|tare|identify|write)$/,
   /^filament\/shop\/order(\/[^/]+\/arrived)?$/,
+  /^sales\/orders\/[^/]+\/(ship|seen|production|stock|label|hold|box)$/, /^sales\/seen$/, /^sales\/boxes\/(plan|cut)$/, /^sales\/stock\/(adjust|restock)$/,
 ];
 function serveStatic(req, res) {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -775,6 +811,29 @@ function serveStatic(req, res) {
     res.writeHead(200, headers);
     res.end(buf);
   });
+}
+
+/** Kompakte Daten für PrintDock Screen: nächste Aufträge, Spulen an den Werkzeugen, Lager, fällige Wartung. */
+function screenView(cfg) {
+  const fil = require('./lib/app').moduleOn('filament') ? filament.view() : { spools: [], printers: [] };
+  const spoolOut = (s) => s && { id: s.id, nr: s.nr, material: s.material, brand: s.brand || '', colorName: s.colorName || '', color: s.color, remaining: Math.round(s.remaining || 0) };
+  const pf = fil.printers.find((p) => p.id === cfg.id);
+  const slots = (pf?.slots || []).map((sl) => ({ key: sl.key, label: sl.label, material: sl.material || null, spool: spoolOut(fil.spools.find((s) => s.id === sl.spoolId)) || null }));
+  const spools = fil.spools.filter((s) => !s.archived && (!s.slot || s.slot.printerId === cfg.id)).sort((a, b) => String(a.material).localeCompare(b.material) || String(a.nr).localeCompare(b.nr)).slice(0, 80).map(spoolOut);
+  const queue = production.queueView()
+    .filter((q) => ['queued', 'sending', 'printing'].includes(q.status) && (q.printerId === cfg.id || (!q.printerId && q.modelMatch !== false)))
+    .slice(0, 12)
+    .map((q) => ({
+      id: q.id, status: q.status, mine: q.printerId === cfg.id,
+      name: q.part?.name || q.file?.name || 'Auftrag',
+      order: q.order ? `${q.order.nr || ''} ${q.order.title || ''}`.trim() : '',
+      estimatedSec: q.file?.meta?.estimatedSec || null,
+      materials: (q.file?.meta?.materials || []).slice(0, 4).map((m) => ({ type: m.type || '', color: m.color || null, grams: m.grams || null })),
+      wait: q.waitReason || null,
+    }));
+  const tasks = production.maintenanceView().tasks.filter((t) => t.printerId === cfg.id)
+    .map((t) => ({ id: t.id, title: t.title, state: t.state, remaining: t.remaining, unit: t.unitLabel, ratio: Math.round(t.ratio * 100) }));
+  return { printer: { id: cfg.id, name: cfg.name }, plateCheck: Boolean(require('./lib/app').plateCheck), queue, slots, spools, maintenance: tasks, version: APP_VERSION };
 }
 
 async function handleApi(req, res, url) {
@@ -801,7 +860,7 @@ async function handleApi(req, res, url) {
   const me = app.who(req);
   const sub = parts.slice(1).join('/');
   if (me.role === 'operator') {
-    const adminGet = /^(backup|autobackup|storage|remote|relay|portal|users|audit|printers\/[^/]+\/diagnostics|update)/.test(sub);
+    const adminGet = /^(backup|autobackup|storage|remote|relay|portal|users|audit|printers\/[^/]+\/diagnostics|update|sales\/invoices|sales\/customers)/.test(sub);
     if ((req.method === 'GET' && adminGet) || (req.method !== 'GET' && !OPERATOR_WRITES.some((re) => re.test(sub)))) throw httpError(403, 'Nur für Admins – als Bediener nicht erlaubt');
   }
   if (req.method !== 'GET') {
@@ -840,6 +899,274 @@ async function handleApi(req, res, url) {
       if (app.publicSettings(req).skin === id) app.save({ skin: 'printdock' });
       broadcast('app', null);
       return sendJson(res, 200, themes.list());
+    }
+  }
+
+  // ---- Eingang: Bestellungen und Anfragen aus allen Quellen (Verkauf, Druckportal, Portal-Shop)
+  if (resource === 'eingang' && req.method === 'GET') {
+    const salesOn = app.moduleOn('sales');
+    const portalOn = Boolean(portal?.on) && me.role !== 'operator';
+    const ordersOn = app.moduleOn('orders');
+    return sendJson(res, 200, await require('./lib/eingang').build({ sales, portal, production, salesOn, portalOn, ordersOn }, { refresh: url.searchParams.get('refresh') === '1' }));
+  }
+
+  // ---- Modelle (OpenSCAD im Browser bearbeiten, auf dem Server rendern)
+  if (resource === 'scad') {
+    if (!app.moduleOn('scad')) throw httpError(409, 'Modelle sind ausgeschaltet (Einstellungen → Allgemein → Funktionen)');
+    const scad = require('./lib/scad');
+    const [, , b2, b3, b4] = parts;
+    const readBig = (max) => new Promise((resolve, reject) => {
+      let size = 0;
+      const chunks = [];
+      req.on('data', (c) => { size += c.length; if (size > max) { reject(httpError(413, 'Datei zu groß')); req.destroy(); } else chunks.push(c); });
+      req.on('end', () => resolve(Buffer.concat(chunks)));
+      req.on('error', reject);
+    });
+    const json = async () => { const b = await readBig(8 * 1024 * 1024); try { return b.length ? JSON.parse(b.toString('utf8')) : {}; } catch { throw httpError(400, 'Ungültiges JSON'); } };
+    const sendStl = (r, name) => {
+      res.writeHead(200, {
+        'Content-Type': 'model/stl', 'Content-Length': r.stl.length, 'Cache-Control': 'no-store',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+        'X-Scad-Info': Buffer.from(JSON.stringify({ log: r.log, ms: r.ms, cached: r.cached, backend: r.backend, info: r.info })).toString('base64'),
+      });
+      res.end(r.stl);
+    };
+    const renderErr = (err) => { if (err.log) return sendJson(res, err.status || 422, { error: err.message, log: err.log }); throw err; };
+    if (!b2 && req.method === 'GET') return sendJson(res, 200, scad.list());
+    if (!b2 && req.method === 'POST') { const r = await scad.save(null, await json()); broadcast('scad', null); return sendJson(res, 201, r); }
+    if (b2 === 'template' && req.method === 'GET') return sendJson(res, 200, { code: scad.TEMPLATE });
+    // Schriften + Bibliothek in einem Paket für das Rechnen im Browser
+    if (b2 === 'bundle' && req.method === 'GET') {
+      const b = scad.bundle();
+      const etag = `"${b.version}"`;
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag }); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': b.buf.length, ETag: etag, 'Cache-Control': 'no-cache', 'X-Scad-Engine': require('./lib/scad-engine').engine().version });
+      return res.end(b.buf);
+    }
+    if (b2 === 'settings' && req.method === 'PUT') return sendJson(res, 200, scad.saveSettings(await json()));
+    if (b2 === 'lib' && !b3 && req.method === 'GET') return sendJson(res, 200, scad.libList());
+    if (b2 === 'lib' && !b3 && req.method === 'POST') {
+      const name = decodeURIComponent(req.headers['x-filename'] || '');
+      if (!name) throw httpError(400, 'Dateiname fehlt');
+      const r = scad.libAdd(name, await readBig(40 * 1024 * 1024));
+      broadcast('scad', null);
+      return sendJson(res, 200, r);
+    }
+    if (b2 === 'lib' && b3 && req.method === 'DELETE') { const r = scad.libRemove(decodeURIComponent(parts.slice(3).join('/'))); broadcast('scad', null); return sendJson(res, 200, r); }
+    // Vorschau für ungespeicherten Code (Editor) – Parameter lesen
+    if (b2 === 'params' && req.method === 'POST') return sendJson(res, 200, await scad.readParams(String((await json()).code || '')));
+    if (b2 && !b3 && req.method === 'GET') return sendJson(res, 200, scad.get(b2));
+    if (b2 && !b3 && req.method === 'PUT') { const r = await scad.save(b2, await json()); broadcast('scad', null); return sendJson(res, 200, r); }
+    if (b2 && !b3 && req.method === 'DELETE') { const r = scad.remove(b2); broadcast('scad', null); return sendJson(res, 200, r); }
+    if (b2 && b3 === 'source' && req.method === 'GET') {
+      const m = scad.get(b2);
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${m.name}.scad`)}` });
+      return res.end(m.code);
+    }
+    if (b2 && b3 === 'render' && req.method === 'POST') {
+      const body = await json();
+      try { return sendStl(await scad.renderModel(b2, body), `${scad.get(b2).name}.stl`); } catch (err) { return renderErr(err); }
+    }
+    if (b2 && b3 === 'stl' && req.method === 'GET') {
+      const values = (() => { try { return JSON.parse(url.searchParams.get('values') || '{}'); } catch { return {}; } })();
+      try { return sendStl(await scad.renderModel(b2, { values, presetId: url.searchParams.get('preset') || undefined }), `${url.searchParams.get('name') || scad.get(b2).name}.stl`); } catch (err) { return renderErr(err); }
+    }
+    if (b2 && b3 === 'export' && req.method === 'POST') {
+      // im Browser gerechnet: STL kommt als Datei, die Angaben stehen in ?meta=
+      const isStl = /model\/stl|octet-stream/.test(req.headers['content-type'] || '');
+      const body = isStl ? { ...(() => { try { return JSON.parse(url.searchParams.get('meta') || '{}'); } catch { return {}; } })(), stl: await readBig(300 * 1024 * 1024) } : await json();
+      let r;
+      try { r = await scad.exportModel(b2, body); } catch (err) { return renderErr(err); }
+      broadcast('files', null);
+      // gleich umslicen (wenn eingeschaltet und gewünscht)
+      const jobs = [];
+      if (r.part && Array.isArray(body.slicePrinters) && app.moduleOn('reslice')) {
+        for (const printerId of body.slicePrinters.slice(0, 10)) {
+          try { jobs.push(await reslice.createJob({ partId: r.part.id, printerId, by: me.name || null })); } catch (err) { jobs.push({ printerId, error: err.message }); }
+        }
+      }
+      return sendJson(res, 200, { ...r, jobs });
+    }
+    if (b2 && b3 === 'presets' && !b4 && req.method === 'POST') { const r = scad.savePreset(b2, await json()); broadcast('scad', null); return sendJson(res, 200, r); }
+    if (b2 && b3 === 'presets' && b4 && req.method === 'DELETE') { const r = scad.removePreset(b2, b4); broadcast('scad', null); return sendJson(res, 200, r); }
+    throw httpError(404, 'Unbekannte Adresse');
+  }
+
+  // ---- Verkauf (Etsy und weitere Kanäle)
+  if (resource === 'sales') {
+    const sendFile = (f, inline = true) => {
+      res.writeHead(200, { 'Content-Type': f.type || 'application/pdf', 'Content-Length': f.buf.length, 'Cache-Control': 'no-store', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}` });
+      res.end(f.buf);
+    };
+    {
+      const [, , b2, b3, b4, b5] = parts;
+      if (b2 && app.moduleOn('sales')) {
+        // Rechnungen
+        if (b2 === 'invoices') {
+          if (!b3 && req.method === 'GET') return sendJson(res, 200, invoices.list({ q: url.searchParams.get('q') || '', from: url.searchParams.get('from') || '', to: url.searchParams.get('to') || '', status: url.searchParams.get('status') || '' }));
+          if (b3 === 'settings' && req.method === 'GET') return sendJson(res, 200, invoices.view());
+          if (b3 === 'settings' && req.method === 'PUT') return sendJson(res, 200, invoices.saveSettings(await readBody(req)));
+          if (b3 === 'company' && req.method === 'PUT') return sendJson(res, 200, invoices.saveCompany(await readBody(req)));
+          if (b3 === 'verify' && req.method === 'GET') return sendJson(res, 200, invoices.verify());
+          if (b3 === 'drafts' && !b4 && req.method === 'POST') return sendJson(res, 200, invoices.newDraft(await readBody(req)));
+          if (b3 === 'drafts' && b4 && !b5 && req.method === 'PUT') return sendJson(res, 200, invoices.saveDraft(b4, await readBody(req)));
+          if (b3 === 'drafts' && b4 && !b5 && req.method === 'DELETE') { invoices.deleteDraft(b4); return sendJson(res, 200, { ok: true }); }
+          if (b3 === 'drafts' && b4 && b5 === 'finalize' && req.method === 'POST') return sendJson(res, 200, await invoices.finalize(b4, { who: me.name || me.kind || null }));
+          if (b3 === 'drafts' && b4 && b5 === 'preview' && req.method === 'GET') return sendFile({ buf: await invoices.preview(b4), name: 'Entwurf.pdf' });
+          if (b3 === 'export' && b4 === 'datev' && req.method === 'GET') { const r = invoices.datev({ from: url.searchParams.get('from'), to: url.searchParams.get('to') }); return sendFile({ buf: r.buf, name: r.name, type: 'text/csv; charset=windows-1252' }, false); }
+          if (b3 === 'export' && b4 === 'zip' && req.method === 'GET') { const r = invoices.exportZip({ from: url.searchParams.get('from') || '', to: url.searchParams.get('to') || '' }); return sendFile({ buf: r.buf, name: r.name, type: 'application/zip' }, false); }
+          if (b3 === 'export' && b4 === 'ledger' && req.method === 'GET') return sendFile({ buf: invoices.ledgerCsv({ from: url.searchParams.get('from') || '', to: url.searchParams.get('to') || '' }), name: 'Rechnungsausgangsbuch.csv', type: 'text/csv; charset=utf-8' }, false);
+          if (b3 === 'procedure' && req.method === 'GET') return sendFile({ buf: Buffer.from(invoices.procedureDoc(), 'utf8'), name: 'Verfahrensdokumentation.md', type: 'text/markdown; charset=utf-8' }, false);
+          if (b3 && !b4 && req.method === 'GET') return sendJson(res, 200, invoices.get(b3));
+          if (b3 && b4 === 'pdf' && req.method === 'GET') return sendFile(invoices.file(b3, 'pdf'), url.searchParams.get('dl') !== '1');
+          if (b3 && b4 === 'xml' && req.method === 'GET') return sendFile(invoices.file(b3, 'xml'), false);
+          if (b3 && b4 === 'cancel' && req.method === 'POST') return sendJson(res, 200, await invoices.cancel(b3, { reason: (await readBody(req)).reason, who: me.name || me.kind || null }));
+          if (b3 && b4 === 'paid' && req.method === 'POST') { const b = await readBody(req); return sendJson(res, 200, invoices.setPaid(b3, b.paid !== false, b.how)); }
+        }
+        // Kunden
+        if (b2 === 'customers') {
+          if (!b3 && req.method === 'GET') return sendJson(res, 200, sales.customerList());
+          if (!b3 && req.method === 'POST') return sendJson(res, 200, sales.customers.saveCustomer(null, await readBody(req)));
+          if (b3 && req.method === 'GET') return sendJson(res, 200, sales.customer(b3));
+          if (b3 && req.method === 'PUT') return sendJson(res, 200, sales.customers.saveCustomer(b3, await readBody(req)));
+          if (b3 && req.method === 'DELETE') { sales.customers.remove(b3); return sendJson(res, 200, { ok: true }); }
+        }
+        // Artikel (was verkauft wird – Shop, Etsy …)
+        if (b2 === 'items') {
+          const A = sales.catalog;
+          if (!b3 && req.method === 'GET') return sendJson(res, 200, { articles: A.list(), options: A.options(), shop: { ready: portal.shopArticles(), on: portal.on, supported: portal.shop.supported, version: portal.state.version || null, base: portal.on ? portal.base() : null }, channels: sales.articles() });
+          if (!b3 && req.method === 'POST') return sendJson(res, 200, A.create(await readBody(req)));
+          if (b3 === 'images' && !b4 && req.method === 'POST') {
+            const buf = await new Promise((resolve, reject) => {
+              const chunks = [];
+              let size = 0;
+              req.on('data', (c) => { size += c.length; if (size > 8 * 1024 * 1024) { reject(httpError(413, 'Bild ist zu groß (höchstens 8 MB)')); req.destroy(); } else chunks.push(c); });
+              req.on('end', () => resolve(Buffer.concat(chunks)));
+              req.on('error', reject);
+            });
+            return sendJson(res, 200, A.addImage(buf));
+          }
+          if (b3 === 'images' && b4 && req.method === 'GET') {
+            const f = A.imageFile(b4);
+            if (!f) return sendJson(res, 404, { error: 'Bild nicht gefunden' });
+            res.writeHead(200, { 'Content-Type': b4.endsWith('.png') ? 'image/png' : b4.endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+            return fs.createReadStream(f).pipe(res);
+          }
+          if (b3 === 'photo' && req.method === 'POST') {
+            // Foto vom letzten fertigen Druck einer der Druckdateien als Artikelbild übernehmen
+            const ids = new Set();
+            for (const r of ((await readBody(req)).refs || []).map(String)) {
+              if (r.startsWith('f:')) ids.add(r.slice(2));
+              if (r.startsWith('p:')) for (const v of require('./lib/parts').variants(r.slice(2)) || []) ids.add(v.id);
+            }
+            const h = history.filter((x) => x.photo && x.result === 'finished' && ids.has(x.fileId)).sort((a, b) => String(b.endedAt || b.startedAt || '').localeCompare(String(a.endedAt || a.startedAt || '')))[0];
+            if (!h) throw httpError(404, 'Kein Foto gefunden – Fotos entstehen nach dem Druck, wenn der Drucker eine Kamera hat und „Foto nach dem Druck“ an ist.');
+            const file = await photoFile(`${h.id}.jpg`);
+            if (!file) throw httpError(404, 'Foto nicht mehr vorhanden');
+            return sendJson(res, 200, A.addImage(fs.readFileSync(file)));
+          }
+          if (b3 === 'sync' && req.method === 'POST') return sendJson(res, 200, { ...(await A.syncAll()), stock: await A.pushShopStock().catch((err) => ({ error: err.message })) });
+          if (b3 === 'import' && req.method === 'POST') return sendJson(res, 200, await A.importShop());
+          if (b3 && !b4 && req.method === 'PUT') return sendJson(res, 200, A.update(b3, await readBody(req)));
+          if (b3 && !b4 && req.method === 'DELETE') return sendJson(res, 200, await A.remove(b3));
+          if (b3 && b4 === 'sync' && req.method === 'POST') { await A.syncShop(b3); await A.pushShopStock().catch(() => {}); return sendJson(res, 200, A.view(A.get(b3))); }
+        }
+        // Kanal-Artikel (Etsy …) mit einem Artikel verknüpfen
+        if (b2 === 'links' && req.method === 'PUT') return sendJson(res, 200, sales.linkArticle(await readBody(req)));
+        // Lager
+        if (b2 === 'stock') {
+          if (!b3 && req.method === 'GET') return sendJson(res, 200, { items: sales.stock.list(), restock: sales.stock.restockView() });
+          if (b3 === 'moves' && req.method === 'GET') return sendJson(res, 200, sales.stock.moves(url.searchParams.get('ref') || null));
+          if (b3 === 'adjust' && req.method === 'POST') return sendJson(res, 200, sales.stock.adjust(await readBody(req)));
+          if (b3 === 'restock' && req.method === 'POST') return sendJson(res, 200, sales.stock.restock(await readBody(req)));
+          if (b3 === 'remove' && req.method === 'POST') return sendJson(res, 200, sales.stock.remove((await readBody(req)).ref));
+          if (b3 === 'sync' && req.method === 'POST') { const b = await readBody(req); return sendJson(res, 200, await sales.syncArticleStock(b.channel, b.key)); }
+        }
+        // Regeln
+        if (b2 === 'rules') {
+          if (!b3 && req.method === 'POST') return sendJson(res, 200, sales.saveRule(null, await readBody(req)));
+          if (b3 && !b4 && req.method === 'PUT') return sendJson(res, 200, sales.saveRule(b3, await readBody(req)));
+          if (b3 && !b4 && req.method === 'DELETE') return sendJson(res, 200, sales.deleteRule(b3));
+          if (b3 && b4 === 'move' && req.method === 'POST') return sendJson(res, 200, sales.moveRule(b3, Number((await readBody(req)).dir)));
+        }
+        // DHL
+        if (b2 === 'dhl') {
+          if (!b3 && req.method === 'PUT') return sendJson(res, 200, sales.saveDhl(await readBody(req)));
+          if (b3 === 'test' && req.method === 'POST') return sendJson(res, 200, await sales.dhlTest());
+        }
+        // Versandkartons
+        if (b2 === 'boxes') {
+          const B = sales.boxes;
+          const q = (k, def = '') => url.searchParams.get(k) ?? def;
+          if (!b3 && req.method === 'GET') return sendJson(res, 200, B.view());
+          if (!b3 && req.method === 'POST') return sendJson(res, 200, B.saveBox(null, await readBody(req)));
+          if (b3 === 'settings' && req.method === 'PUT') return sendJson(res, 200, B.saveSettings(await readBody(req)));
+          if (b3 === 'preview' && req.method === 'POST') return sendJson(res, 200, B.preview(await readBody(req)));
+          if (b3 === 'materials' && !b4 && req.method === 'POST') return sendJson(res, 200, B.saveMaterial(null, await readBody(req)));
+          if (b3 === 'materials' && b4 && req.method === 'PUT') return sendJson(res, 200, B.saveMaterial(b4, await readBody(req)));
+          if (b3 === 'materials' && b4 && req.method === 'DELETE') return sendJson(res, 200, B.removeMaterial(b4));
+          if (b3 === 'orders' && req.method === 'GET') return sendJson(res, 200, sales.boxCandidates());
+          if (b3 === 'plan' && !b4 && req.method === 'POST') return sendJson(res, 200, sales.boxPlanView((await readBody(req)).ids || []));
+          if (b3 === 'plan' && b4 === 'file' && req.method === 'GET') return sendFile(sales.boxPlanFile(q('ids').split(',').filter(Boolean), q('sheet', '1'), q('format', 'lbrn2')), false);
+          if (b3 === 'cut' && req.method === 'POST') { const b = await readBody(req); return sendJson(res, 200, sales.markBoxCut(b.ids || [], b.on !== false)); }
+          if (b3 && !b4 && req.method === 'PUT') return sendJson(res, 200, B.saveBox(b3, await readBody(req)));
+          if (b3 && !b4 && req.method === 'DELETE') return sendJson(res, 200, B.removeBox(b3));
+          if (b3 && b4 === 'file' && req.method === 'GET') return sendFile(B.file(b3, { format: q('format', 'lbrn2'), count: q('count', '1'), text: q('text') }), false);
+        }
+        // Bestellung: Rechnung, Lieferschein, Etikett, Anhalten, Karton
+        if (b2 === 'orders' && b3) {
+          if (b4 === 'invoice' && req.method === 'POST') return sendJson(res, 200, sales.invoiceDraft(b3));
+          if (b4 === 'delivery' && req.method === 'GET') return sendFile(await sales.deliveryNote(b3));
+          if (b4 === 'label' && req.method === 'POST') return sendJson(res, 200, await sales.createLabel(b3, await readBody(req)));
+          if (b4 === 'label' && req.method === 'GET') return sendFile(sales.labelFile(b3));
+          if (b4 === 'label' && req.method === 'DELETE') return sendJson(res, 200, await sales.cancelLabel(b3));
+          if (b4 === 'hold' && req.method === 'POST') return sendJson(res, 200, sales.setHold(b3, (await readBody(req)).on !== false));
+          if (b4 === 'box' && req.method === 'PUT') return sendJson(res, 200, sales.setOrderBox(b3, await readBody(req)));
+          if (b4 === 'boxfile' && req.method === 'GET') return sendFile(sales.orderBoxFile(b3, { format: url.searchParams.get('format') || 'lbrn2', text: url.searchParams.get('text') ?? undefined }), false);
+        }
+      }
+    }
+
+    const [, , a2, a3, a4] = parts; // sales/<a2>/<a3>/<a4>
+    if (!id && req.method === 'GET') return sendJson(res, 200, sales.view());
+    if (!app.moduleOn('sales')) throw httpError(409, 'Verkauf ist ausgeschaltet (Einstellungen → Allgemein → Funktionen)');
+    if (id === 'sync' && req.method === 'POST') return sendJson(res, 200, await sales.sync());
+    if (id === 'seen' && req.method === 'POST') return sendJson(res, 200, sales.seen());
+    if (id === 'articles' && req.method === 'GET') return sendJson(res, 200, sales.articles());
+    if (id === 'articles' && req.method === 'PUT') return sendJson(res, 200, sales.saveMapping(await readBody(req)));
+    if (id === 'orders') {
+      if (!a3 && req.method === 'GET') return sendJson(res, 200, sales.orders({ status: url.searchParams.get('status') || '' }));
+      if (a3 && !a4 && req.method === 'GET') return sendJson(res, 200, sales.order(a3));
+      if (a3 && !a4 && req.method === 'DELETE') { sales.remove(a3); return sendJson(res, 200, { ok: true }); }
+      if (a3 && a4 === 'production' && req.method === 'POST') return sendJson(res, 200, await sales.createProductionAsync(a3, { plan: Boolean((await readBody(req)).plan) }));
+      if (a3 && a4 === 'stock' && req.method === 'POST') return sendJson(res, 200, sales.setFromStock(a3, (await readBody(req)).on !== false));
+      if (a3 && a4 === 'ship' && req.method === 'POST') return sendJson(res, 200, await sales.ship(a3, await readBody(req)));
+      if (a3 && a4 === 'seen' && req.method === 'POST') return sendJson(res, 200, sales.seen(a3));
+      if (a3 && a4 === 'unlink' && req.method === 'POST') return sendJson(res, 200, sales.unlinkProduction(a3));
+    }
+    if (id === 'channels' && a3) {
+      if (!a4 && req.method === 'PUT') return sendJson(res, 200, sales.saveChannel(a3, await readBody(req)));
+      if (a4 === 'connect' && req.method === 'POST') return sendJson(res, 200, sales.connectStart(a3, (await readBody(req)).redirectUri));
+      if (a4 === 'finish' && req.method === 'POST') return sendJson(res, 200, await sales.connectFinish(a3, await readBody(req)));
+      if (a4 === 'disconnect' && req.method === 'POST') return sendJson(res, 200, sales.disconnect(a3));
+      if (a4 === 'test' && req.method === 'POST') return sendJson(res, 200, await sales.testChannel(a3));
+      if (a4 === 'sync' && req.method === 'POST') return sendJson(res, 200, await sales.sync(a3));
+      // Rücksprung von der Anmeldung beim Kanal (Browser kommt hierher zurück)
+      if (a4 === 'callback' && req.method === 'GET') {
+        let ok = true;
+        let msg = '';
+        try {
+          if (url.searchParams.get('error')) throw new Error(url.searchParams.get('error_description') || url.searchParams.get('error'));
+          const ch = await sales.connectFinish(a3, { code: url.searchParams.get('code'), state: url.searchParams.get('state') });
+          msg = `${ch.label} verbunden${ch.account?.shopName ? `: ${ch.account.shopName}` : ''}`;
+        } catch (err) {
+          ok = false;
+          msg = err.message;
+        }
+        const e = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PrintDock</title>${ok ? '<meta http-equiv="refresh" content="2;url=../../../../#saleschan">' : ''}<body style="font:16px system-ui,sans-serif;max-width:34rem;margin:15vh auto;padding:0 1rem"><h2>${ok ? '✓' : '✗'} ${e(msg)}</h2><p><a href="../../../../#saleschan">Zurück zu PrintDock</a></p></body>`);
+      }
     }
   }
 
@@ -1651,6 +1978,30 @@ async function handleApi(req, res, url) {
   }
 
   // ---- Drucker
+  // ---- PrintDock Screen: eigene Oberfläche auf dem Snapmaker U1 holt hier kompakt, was sie anzeigt
+  if (resource === 'screen' && id) {
+    const cfg = printerConfigs.find((p) => p.id === id);
+    if (!cfg) throw httpError(404, 'Drucker nicht gefunden');
+    if (!action && req.method === 'GET') return sendJson(res, 200, screenView(cfg));
+    const b = req.method === 'POST' ? await readBody(req) : {};
+    if (action === 'start' && req.method === 'POST') {
+      if (b.plateConfirmed) production.setPlateClear(cfg.id, true);
+      else if (app.plateCheck) throw httpError(409, 'Bitte bestätigen, dass die Druckplatte geräumt ist');
+      await production.start(String(b.itemId || ''), cfg.id, { manual: true });
+      return sendJson(res, 200, screenView(cfg));
+    }
+    if (action === 'assign' && req.method === 'POST') {
+      filament.assign(cfg.id, String(b.key || ''), b.spoolId || null);
+      return sendJson(res, 200, screenView(cfg));
+    }
+    if (action === 'maint' && req.method === 'POST') {
+      const task = production.maintenanceView().tasks.find((t) => t.id === b.taskId && t.printerId === cfg.id);
+      if (!task) throw httpError(404, 'Wartung nicht gefunden');
+      production.taskDone(task.id, 'am Drucker abgehakt (PrintDock Screen)');
+      return sendJson(res, 200, screenView(cfg));
+    }
+  }
+
   if (resource === 'printers') {
     if (!id && req.method === 'GET') return sendJson(res, 200, printerConfigs.map(publicPrinter));
 
@@ -1683,8 +2034,31 @@ async function handleApi(req, res, url) {
       savePrinters();
       production.printerRemoved(id);
       filament.printerRemoved(id);
+      wled.forget(id);
       broadcast('printers', null);
       return sendJson(res, 200, { ok: true });
+    }
+
+    // WLED-Statuslicht testen (Adresse aus dem offenen Dialog, auch ungespeichert)
+    if (action === 'wled-test' && req.method === 'POST') return sendJson(res, 200, await wled.test(existing, await readBody(req)));
+    if (action === 'wled' && req.method === 'GET') return sendJson(res, 200, wled.view(existing.id));
+
+    // PrintDock Screen koppeln: Adresse und Schlüssel als Datei in die Klipper-Konfiguration des Druckers legen
+    if (action === 'screen-pair' && req.method === 'POST') {
+      if (existing.driver !== 'moonraker') throw httpError(400, 'PrintDock Screen gibt es nur für Klipper-Drucker (Moonraker)');
+      const url = ha.directUrl;
+      const payload = { url, key: app.apiKey, printerId: existing.id, name: existing.name, pairedAt: new Date().toISOString() };
+      const form = new FormData();
+      form.append('root', 'config');
+      form.append('file', new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'printdock-screen.json');
+      const { postForm } = require('./drivers/base');
+      const c = existing.config || {};
+      try {
+        await postForm(`http://${c.host}:${c.port || 7125}/server/files/upload`, form, { headers: c.apiKey ? { 'X-Api-Key': c.apiKey } : {}, timeoutMs: 15000 });
+      } catch (err) {
+        throw httpError(502, `Drucker nicht erreichbar: ${err.message}`);
+      }
+      return sendJson(res, 200, { ok: true, url });
     }
 
     if (action === 'power' && req.method === 'POST') {
@@ -1796,6 +2170,17 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:", 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(f).pipe(res);
     }
+    // OpenSCAD-Engine für den Browser (aus dem npm-Paket aufbereitet, siehe lib/scad-engine.js)
+    const om = /^\/vendor\/openscad\/openscad\.(mjs|wasm)$/.exec(url.pathname);
+    if (om && req.method === 'GET') {
+      const e = require('./lib/scad-engine').engine();
+      const etag = `"${e.version}"`;
+      const headers = { 'Content-Type': om[1] === 'wasm' ? 'application/wasm' : 'text/javascript; charset=utf-8', ETag: etag, 'Cache-Control': url.searchParams.get('v') === e.version ? 'public, max-age=31536000, immutable' : 'no-cache' };
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+      const buf = om[1] === 'wasm' ? e.wasm : e.js;
+      res.writeHead(200, { ...headers, 'Content-Length': buf.length });
+      return res.end(buf);
+    }
     if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else serveStatic(req, res);
   } catch (err) {
@@ -1837,6 +2222,7 @@ server.on('error', async (err) => {
 
 async function shutdown() {
   saveJobs(true);
+  sales.stop();
   audit.flush();
   remote.kill('tailscale');
   remote.kill('cloudflare');

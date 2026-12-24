@@ -15,6 +15,7 @@ const MODULE_INFO = [
   ['homeassistant', 'Home Assistant', 'Drucker über Steckdosen schalten und PrintDock in Home Assistant anzeigen.'],
   ['slicer', 'Slicer-Anbindung', 'Aus OrcaSlicer & Co. direkt an PrintDock senden.'],
   ['reslice', 'Umslicen', 'Fehlt einem Teil die Variante für einen Drucker, slict ein kleiner Helfer auf deinem PC sie mit OrcaSlicer – mit den Einstellungen, die PrintDock aus deinen Uploads gelernt hat.', ['files']],
+  ['wled', 'WLED-Statuslicht', 'Ein LED-Streifen mit WLED je Drucker zeigt den Zustand: frei grün, druckt blau mit Fortschrittsbalken, wartet gelb, Störung rot – am Druckende blinkt er kurz.'],
   ['demo', 'Demo-Daten', 'Simulierte Drucker zum Ausprobieren.'],
 ];
 /** Ausbaustufen: Startpunkt je nach Nutzer – danach jede Funktion einzeln schaltbar */

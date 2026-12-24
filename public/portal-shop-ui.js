@@ -2,11 +2,13 @@
    „Nachdrucken“ legt einen Lager-Auftrag an; jedes fertige Stück zählt den Bestand im Portal hoch. */
 
 const psOn = () => ptOn() && S.portal?.shop?.supported !== false;
+// ab Portal 1.8 werden Shop-Artikel unter Geschäft → Artikel gepflegt und Shop-Bestellungen laufen als Verkauf
+const psArticles = () => (S.portal?.state?.features || []).includes('pd_articles') && on('sales');
 {
   const g = NAV_ALL.find((x) => x.g === 'portal');
   g.v.splice(g.v.findIndex((v) => v[0] === 'pinbox') + 1, 0, ['pshop', 'Shop-Bestellungen', null, null, psOn]);
   const i = g.v.findIndex((v) => v[0] === 'pmat');
-  g.v.splice(i, 0, ['partikel', 'Shop-Artikel', null, 'Portal einrichten', psOn], ['pversand', 'Versand & Zahlung', null, 'Portal einrichten', psOn]);
+  g.v.splice(i, 0, ['partikel', 'Shop-Artikel', null, 'Portal einrichten', () => psOn() && !psArticles()], ['pversand', 'Versand & Zahlung', null, 'Portal einrichten', psOn]);
 }
 Object.assign(S, { psData: null, psOrders: null, psFilter: 'versenden', psEdit: null, psDraft: null, psvDraft: {} });
 
@@ -588,7 +590,7 @@ function onPortalShop(list) {
   const base = typeof portalTodoHTML === 'function' ? portalTodoHTML : () => '';
   portalTodoHTML = function () {
     let out = base();
-    if (!psOn() || S.app?.me?.role === 'operator') return out;
+    if (!psOn() || psArticles() || S.app?.me?.role === 'operator') return out;
     const c = S.portal?.shop || {};
     if (c.versenden) out += todo('warn td-wide', '📦', c.versenden === 1 ? t('1 Shop-Bestellung zu versenden') : t('{n} Shop-Bestellungen zu versenden', { n: c.versenden }), (c.neu || []).filter((x) => x.status === 'bezahlt').map((x) => esc(`${x.number} · ${x.name}`)).slice(0, 3).join(' · '), `<button class="b b-sm b-go" data-view="pshop">${t('Ansehen')}</button>`);
     const low = c.low || [];

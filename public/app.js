@@ -52,13 +52,21 @@ function navCfg() {
   } catch {}
   return S.app?.nav || {};
 }
+/** Gespeicherte Menü-Reihenfolge: zusammengelegte Bereiche nehmen den Platz ihres ersten früheren Teils ein */
+const NAV_MERGED = { auftr: ['orders', 'files', 'portal', 'sales', 'scad'] };
+function navOrderIndex(order, g) {
+  const i = order.indexOf(g);
+  if (i >= 0 || !NAV_MERGED[g]) return i;
+  const old = NAV_MERGED[g].map((x) => order.indexOf(x)).filter((x) => x >= 0);
+  return old.length ? Math.min(...old) : -1;
+}
 function navGroups() {
   const cfg = navCfg();
   const hidden = new Set(cfg.hidden || []);
   let list = NAV_ALL.map((g) => ({ ...g, v: g.v.filter((v) => on(v[2]) && (!v[4] || v[4]())) })).filter((g) => g.v.length && (g.g === 'set' || !hidden.has(g.g)));
   if (cfg.order?.length) {
     // eigene Reihenfolge: Bereichsüberschriften entfallen, Einstellungen bleiben unten
-    const pos = (g) => { const i = cfg.order.indexOf(g.g); return i < 0 ? 900 + NAV_ALL.indexOf(NAV_ALL.find((x) => x.g === g.g)) : i; };
+    const pos = (g) => { const i = navOrderIndex(cfg.order, g.g); return i < 0 ? 900 + NAV_ALL.indexOf(NAV_ALL.find((x) => x.g === g.g)) : i; };
     const set = list.filter((g) => g.g === 'set');
     list = list.filter((g) => g.g !== 'set').sort((a, b) => pos(a) - pos(b)).map((g) => ({ ...g, sec: undefined })).concat(set);
   }
@@ -408,15 +416,23 @@ function renderHead() {
   const groups = navGroups();
   const cur = viewGroup(S.view);
   $('#nav').innerHTML = groups.map((g) => {
-    const n = g.v.map((v) => b[v[0]] || '').join('');
+    // Zahl am Menüpunkt: sichtbare Reiter (Unterseiten zählen nur, wenn ihr Reiter selbst keine Zahl hat); mehrere Zahlen → Summe
+    const vis = g.v.filter((v) => !v[5]);
+    const parts = vis.map((v) => b[v[0]] || g.v.filter((x) => x[5] === v[0]).map((x) => b[x[0]] || '').join('')).filter(Boolean);
+    const nums = parts.join('').match(/<span class="badge[^"]*"[^>]*>(\d+)<\/span>/g) || [];
+    const n = nums.length > 1 ? `<span class="badge">${nums.reduce((a, x) => a + Number(x.match(/>(\d+)</)[1]), 0)}</span>` : parts.join('');
     return `${g.sep ? '<div class="sep"></div>' : ''}${g.sec ? `<div class="nav-sec">${esc(t(g.sec))}</div>` : ''}<button data-group="${g.g}" ${g.g === cur ? 'aria-current="page"' : ''}>${NAV_ICON[g.icon]}<span>${esc(t(g.l))}</span>${n}</button>`;
   }).join('');
   const grp = groups.find((g) => g.g === cur);
   let lastSec = null;
-  $('#subtabs').innerHTML = grp && grp.v.length > 1 && !grp.inline ? grp.v.map(([k, l, , sec]) => {
+  // 6. Feld = übergeordneter Reiter: solche Seiten haben keinen eigenen Reiter, markiert wird der Eltern-Reiter
+  const parentOf = (k) => grp?.v.find((x) => x[0] === k)?.[5] || null;
+  const tabs = grp ? grp.v.filter((v) => !v[5]) : [];
+  $('#subtabs').innerHTML = grp && tabs.length > 1 && !grp.inline ? tabs.map(([k, l, , sec]) => {
     const head = sec && sec !== lastSec ? `<span class="tab-sec">${esc(t(sec))}</span>` : '';
     lastSec = sec;
-    return `${head}<button role="tab" data-view="${k}" aria-selected="${S.view === k}">${esc(t(l))}${b[k] || ''}</button>`;
+    const kids = grp.v.filter((x) => x[5] === k).map((x) => b[x[0]] || '').join('');
+    return `${head}<button role="tab" data-view="${k}" aria-selected="${S.view === k || parentOf(S.view) === k}">${esc(t(l))}${b[k] || kids}</button>`;
   }).join('') : '';
   const m = $('#mode');
   m.className = `mode${S.live ? ' live' : ''}`;
@@ -932,7 +948,7 @@ function vOrders() {
       <div class="acts">${canPrint && on('queue') ? `<button class="b b-sm b-go" data-act="oPrint" data-id="${o.id}" ${anyReady ? '' : 'disabled'} title="${anyReady ? esc(t('Nächsten Druck dieses Auftrags starten')) : esc(t('Kein Drucker ist frei'))}">${ICON.play}${t('Drucken')}</button>` : ''}${canPlan && on('queue') ? `<button class="b b-sm" data-act="oPlan" data-id="${o.id}">${t('Einplanen')}</button>` : ''}<button class="b b-sm" data-act="oEdit" data-id="${o.id}">${ICON.edit}${t('Öffnen')}</button>${o.archived ? `<button class="b b-sm" data-oarch="0" data-id="${o.id}">${t('Zurückholen')}</button>` : o.closed || o.status === 'fertig' ? `<button class="x" data-oarch="1" data-id="${o.id}" title="${esc(t('Archivieren'))}" aria-label="${esc(t('Archivieren'))}">🗄</button>` : ''}</div>
     </div>`;
   }).join('');
-  return `${stripHTML()}<div class="bar-row"><h2>${t('Aufträge')}</h2><div class="chips">${chips}</div><button class="b b-sm b-go" data-act="oEdit">${ICON.plus}${t('Neuer Auftrag')}</button></div>
+  return `${stripHTML()}<div class="bar-row"><h2>${on('orders') && viewsAvailable().includes('eingang') ? `<button class="lnk" data-view="eingang">${t('Aufträge')}</button> › ` : ''}${t('Druckplanung')}</h2><div class="chips">${chips}</div><button class="b b-sm b-go" data-act="oEdit">${ICON.plus}${t('Neuer Auftrag')}</button></div>
     <div class="list">${list.length ? `<div class="row o-row head"><div>${t('Nr')}</div><div>${t('Bezeichnung')}</div><div>${t('Termin')}</div><div>${t('Prio')}</div><div>${t('Fortschritt')}</div><div>${t('Status')}</div><div>${t('Restzeit')}</div><div></div></div>${rows}`
       : `<div class="empty"><h3>${S.oFilter === 'aktiv' ? t('Keine offenen Aufträge') : S.oFilter === 'archiv' ? t('Archiv ist leer') : t('Keine Aufträge')}</h3><p>${t('Ein Auftrag fasst Dateien und Stückzahlen zusammen – z. B. „20 Halter für die Werkstatt bis Freitag“.')}</p><button class="b b-go" data-act="oEdit">${ICON.plus}${t('Neuer Auftrag')}</button></div>`}</div>`;
 }
@@ -1098,14 +1114,12 @@ function uploadFiles(fileList, { partId = null } = {}) {
   next();
 }
 
-function bindFileView() {
-  const drop = $('[data-drop]');
-  if (!drop) return;
-  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => uploadFiles(e.dataTransfer.files));
-  $('[data-upload]').addEventListener('change', (e) => uploadFiles(e.target.files));
-}
+// Hochladen in Dateien/Teile: Ereignisse am Dokument, damit sie Live-Updates der Ansicht überstehen
+['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { const drop = e.target.closest?.('[data-drop]'); if (!drop) return; e.preventDefault(); drop.classList.add('over'); }));
+document.addEventListener('dragleave', (e) => { const drop = e.target.closest?.('[data-drop]'); if (drop && !drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
+document.addEventListener('drop', (e) => { const drop = e.target.closest?.('[data-drop]'); if (!drop) return; e.preventDefault(); drop.classList.remove('over'); uploadFiles(e.dataTransfer.files); });
+document.addEventListener('change', (e) => { if (e.target.matches?.('[data-upload]')) { uploadFiles(e.target.files); } });
+function bindFileView() {}
 
 async function slicerMenu(btn, fileId) {
   $$('.menu-list').forEach((m) => m.remove());
@@ -1281,8 +1295,16 @@ function printerDialog(p = null) {
       <label class="check"><input type="checkbox" name="autoOff" ${p?.settings?.autoOff ? 'checked' : ''}> ${t('Nach dem Druck automatisch ausschalten, sobald die Düse abgekühlt ist')}</label>
       <p class="hint" style="margin-top:-4px">${t('Verbindung einrichten unter Einstellungen → Home Assistant. Leer lassen, wenn der Drucker nicht geschaltet werden soll.')}</p>
     </fieldset>
+    <fieldset ${on('wled') ? '' : 'hidden'}><legend>${t('WLED-Statuslicht')}</legend>
+      <div class="two"><label>${t('WLED-Adresse')}<input name="wledHost" value="${esc(p?.settings?.wledHost || '')}" placeholder="192.168.178.50" autocomplete="off"></label><label>${t('Segment')}<input name="wledSeg" type="number" min="0" max="31" value="${esc(p?.settings?.wledSeg ?? 0)}"></label></div>
+      <label>${t('Helligkeit')}<input name="wledBri" type="range" min="10" max="255" value="${esc(p?.settings?.wledBri ?? 128)}"></label>
+      <label class="check"><input type="checkbox" name="wledProgress" ${p?.settings?.wledProgress === false ? '' : 'checked'}> ${t('Beim Drucken Fortschritt als Balken zeigen')}</label>
+      <p class="hint" style="margin-top:-4px">${t('Frei grün, druckt blau, wartet gelb (Pause oder Platte räumen), Störung rot, aus wenn der Drucker nicht erreichbar ist. Leer lassen = kein Licht.')}</p>
+      ${p ? `<p class="hint" style="margin:0"><button class="b b-sm" type="button" data-wled-test>${t('Licht testen')}</button> <span data-wled-msg></span></p>` : ''}
+    </fieldset>
     <p class="form-error" hidden></p>
     ${p ? `<p class="hint" style="margin:0">${t('Zeigt etwas nicht richtig an (Filament, Lüfter, Licht)? Diagnose-Daten herunterladen und mitschicken – sie enthalten, was der Drucker meldet, aber keine Zugangsdaten.')} <a href="api/printers/${esc(p.id)}/diagnostics" download>${t('Diagnose-Daten')}</a></p>` : ''}
+    ${p && p.driver === 'moonraker' ? `<p class="hint" style="margin:0">${t('Läuft PrintDock Screen auf dem Drucker (Snapmaker U1)? Koppeln schickt Adresse und Schlüssel dieses PrintDock an den Drucker – danach zeigt das Display Aufträge, Spulen und Wartung.')} <button class="b" type="button" data-screen>${t('PrintDock Screen koppeln')}</button></p>` : ''}
     <div class="dlg-actions">${p ? `<button class="b b-fault left" type="button" data-del>${t('Entfernen')}</button>` : ''}<button class="b" type="button" data-close>${t('Abbrechen')}</button><button class="b b-done">${t('Speichern')}</button></div></form>`);
   const form = $('form', d);
   const renderFields = (values = {}) => {
@@ -1301,6 +1323,17 @@ function printerDialog(p = null) {
       if (box && d.open) box.innerHTML = entityPickerHTML('powerEntity', form.powerEntity.value);
     });
   }
+  $('[data-screen]', d)?.addEventListener('click', () => run(() => api(`printers/${p.id}/screen-pair`, { method: 'POST' }), t('PrintDock Screen gekoppelt')));
+  $('[data-wled-test]', d)?.addEventListener('click', async () => {
+    const msg = $('[data-wled-msg]', d);
+    msg.textContent = t('Teste …');
+    try {
+      const r = await api(`printers/${p.id}/wled-test`, { method: 'POST', body: { host: form.wledHost.value.trim(), seg: form.wledSeg.value, bri: form.wledBri.value } });
+      msg.textContent = t('{n} antwortet ({l} LEDs) – grün, blau, gelb, rot', { n: r.name, l: r.leds });
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
   $('[data-del]', d)?.addEventListener('click', async () => {
     if (!(await confirmBox(t('Drucker entfernen'), t('„{n}“ aus PrintDock entfernen? Verlauf und Dateien bleiben erhalten.', { n: p.name }), t('Entfernen'), 'b-fault'))) return;
     await run(() => api(`printers/${p.id}`, { method: 'DELETE' }), t('Drucker entfernt'));
@@ -1312,6 +1345,7 @@ function printerDialog(p = null) {
     const body = {
       name: form.name.value, driver: form.driver.value, config: readFields(form),
       settings: { ...(p?.settings || {}), model: form.model.value, area: form.area ? form.area.value : p?.settings?.area || '', hoursOffset: form.hoursOffset.value, slots: form.slots.value, powerEntity: form.powerEntity.value.trim(), autoOff: form.autoOff.checked,
+        wledHost: form.wledHost.value.trim(), wledSeg: form.wledSeg.value, wledBri: form.wledBri.value, wledProgress: form.wledProgress.checked,
         winOn: form.winOn.checked, winFrom: form.winFrom.value, winTo: form.winTo.value, winOutsideMaxH: form.winOutsideMaxH.value,
         cheapEntity: form.cheapEntity.value.trim(), cheapMode: form.cheapMode.value, cheapValue: form.cheapValue.value, cheapMinH: form.cheapMinH.value },
     };
@@ -1472,12 +1506,12 @@ function render() {
   const html = (VIEW_FN[S.view] || VIEW_FN.board)();
   // Gleiche Ansicht: nur Geändertes austauschen. So bleiben Bilder, Kamera, Scrollposition und
   // offene Auswahllisten stehen (vorher sprang die Druckeransicht bei Live-Updates teils nach oben).
-  if (render.last === S.view && S.view !== 'files' && S.view !== 'parts') holdScroll(() => morph(app, html));
+  // (Auch Dateien und Teile: vorher wurden sie bei jedem Live-Update neu aufgebaut – die Vorschaubilder flackerten.)
+  if (render.last === S.view) holdScroll(() => morph(app, html));
   else app.innerHTML = html;
   render.last = S.view;
   alignSetNav();
   attachCameras();
-  if (S.view === 'files' || S.view === 'parts') bindFileView();
 }
 
 /** Einstellungen: das Seitenmenü beginnt auf Höhe des ersten Kastens rechts (nicht auf Höhe der Überschrift) */
@@ -1538,6 +1572,8 @@ function morphNode(na, nb) {
     return;
   }
   if (na.nodeType !== 1) return;
+  // Auf- und zugeklappte Abschnitte (<details>) bestimmt der Nutzer – Live-Updates klappen sie nicht mehr zu
+  if (na.tagName === 'DETAILS') nb.open = na.open;
   if (na.isEqualNode(nb)) return;
   for (const { name } of [...na.attributes]) if (!nb.hasAttribute(name)) na.removeAttribute(name);
   for (const { name, value } of [...nb.attributes]) if (na.getAttribute(name) !== value) na.setAttribute(name, value);
@@ -1752,8 +1788,11 @@ function connect() {
     }
   });
   es.addEventListener('printers', () => reload('printers', 'summary'));
-  es.addEventListener('production', () => reload('summary', 'queue', 'orders', 'maint', 'reserve'));
+  es.addEventListener('production', () => reload('summary', 'queue', 'orders', 'maint', 'reserve', 'sales'));
+  es.addEventListener('sales', () => reload('sales', 'salesDocs'));
+  es.addEventListener('invoices', () => reload('salesDocs'));
   es.addEventListener('files', () => reload('files'));
+  es.addEventListener('scad', () => reload('scad'));
   es.addEventListener('reslice', () => reload('reslice'));
   es.addEventListener('channels', () => reload('channels'));
   es.addEventListener('settings', () => reload('settings'));

@@ -95,6 +95,17 @@ The maintenance targets are defined by the portal – PrintDock shows whatever `
 
 Order status: `offen` (awaiting payment, goods reserved until `reserved_until`) → `bezahlt` (paid) → `versendet` (shipped) or `abgeholt` (picked up); also `storniert` (cancelled) and `abgelaufen` (not paid in time, goods back in stock). Shop settings (`shop_on`, `shop_versand`, `shop_pack_g`, `shop_free_from`, `shop_abholung`, `shop_paypal`, `shop_ueberweisung`, `shop_bank`, `shop_transfer_days`, `shop_reserve_min`, `paypal_client`, `paypal_secret`, `paypal_mode`) go through `config`; `paypal_secret` is never returned (`paypal_secret_set` tells whether one is stored), an empty value keeps it. `ping` reports `features: [..., "shop"]` and `shop_unseen`.
 
+### Items from PrintDock (portal 1.8+)
+
+From 1.8 on PrintDock maintains the shop items (*Business → Items*) and pushes them to the portal; stock comes from PrintDock's stock. `ping` reports `features: [..., "pd_articles"]`.
+
+| Route | Method | Purpose |
+|---|---|---|
+| `shop_item` | POST | additionally `pd_id` (item) and `variants[].pd_id` (`<item>/<variant>`): without `id` the item is found by `pd_id` – create or change |
+| `shop_item_delete` | POST | also `{ pd_id }` |
+| `shop_stock_pd` | POST | `{ stock: { "<item>/<variant>": n, … } }` → `{ stock }` – sets the stock of several variants |
+| `shop_orders` | GET | line items carry the variant's `pd_id` |
+
 ## Customer status pages
 
 If the portal also serves the customer status pages, it implements the status-server interface of [`relay/`](../relay/README.md) under the same address and key.

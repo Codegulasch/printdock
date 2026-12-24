@@ -3,6 +3,9 @@
    mit Verlauf, Lüftern, Steuerung und Filament-Fächern. Ergänzt app.js. */
 
 S.boardFilter = 'alle';
+// gewählter Drucker in der Detail-Leiste (bleibt auf diesem Gerät gemerkt)
+S.boardSel = (() => { try { return localStorage.getItem('pd-board-sel') || ''; } catch { return ''; } })();
+let snapTick = Math.floor(Date.now() / 20000);
 S.boardSearch = '';
 S.tempHist = {}; // printerId -> { key: [werte] }
 
@@ -197,7 +200,7 @@ function cardHTML(p) {
   const noz = s.nozzles || [];
   const activeNozzle = s.activeSlot?.startsWith('T') ? Number(s.activeSlot.slice(1)) : null;
   const temps = s.online
-    ? `<div class="sect">${t('TEMPERATUREN')}</div><div class="pbody"><div class="temps">
+    ? `<div class="sect">${t('Temperaturen')}</div><div class="pbody"><div class="temps">
         ${noz.map((n, i) => tempTile(noz.length > 1 ? t('Düse {n}', { n: t(n.name) }) : t('Düse'), n, hist[`n${i}`], { active: activeNozzle === i })).join('')}
         ${s.bed ? tempTile(t('Bett'), s.bed, hist.bed) : ''}${s.chamber ? tempTile(t('Kammer'), s.chamber, hist.ch) : ''}</div>
         ${s.fans?.length ? `<div class="fans">${s.fans.map((f) => `<span class="fan ${f.pct > 0 ? 'spin' : ''}" title="${esc(t(f.name))}">${BI.fan}${esc(t(f.name))} <b class="num">${f.pct} %</b></span>`).join('')}</div>` : ''}</div>`
@@ -206,7 +209,7 @@ function cardHTML(p) {
   // --- Steuerung
   const cam = s.camera && on('camera');
   const ctrls = s.online
-    ? `<div class="sect">${t('STEUERUNG')}</div><div class="pbody"><div class="ctrls">
+    ? `<div class="sect">${t('Steuerung')}</div><div class="pbody"><div class="ctrls">
         ${caps.includes('light') ? `<button class="ibtn ${s.light ? 'on' : ''}" data-bact="light" data-id="${p.id}" data-on="${s.light ? 0 : 1}" title="${s.light ? t('Licht aus') : t('Licht an')}" aria-label="${s.light ? t('Licht ausschalten') : t('Licht einschalten')}">${BI.bulb}</button>` : ''}
         ${cam ? `<button class="ibtn ${S.cameraOpen.has(p.id) ? 'on' : ''}" data-act="cam" data-id="${p.id}" title="${t('Kamera')}" aria-label="${S.cameraOpen.has(p.id) ? t('Kamera ausblenden') : t('Kamera zeigen')}">${ICON.cam}</button>` : ''}
         ${caps.includes('speed') ? `<select class="in" data-bact-change="speed" data-id="${p.id}" aria-label="${t('Geschwindigkeit')}" ${!active ? 'disabled' : ''}>${[1, 2, 3, 4].map((l) => `<option value="${l}" ${s.speed?.level === l || (!s.speed?.level && l === 2) ? 'selected' : ''}>${t(['', 'Leise', 'Standard', 'Sport', 'Turbo'][l])}${s.speed?.level === l && s.speed?.pct ? ` · ${s.speed.pct} %` : ''}</option>`).join('')}</select>` : ''}
@@ -229,11 +232,59 @@ function cardHTML(p) {
         <button class="ibtn" data-act="editPrinter" data-id="${p.id}" title="${t('Einstellungen')}" aria-label="${esc(t('{n} einstellen', { n: p.name }))}">${ICON.gear}</button>
       </div></header>
     <div class="pbadges">${badges.join('')}</div>
-    <div class="sect">${t('STATUS')}</div>
+    <div class="sect">${t('Status')}</div>
     <div class="pbody"><div class="status"><div class="pic">${pic}</div><div style="min-width:0"><div class="st-line"><i class="led ${sc}"></i>${esc(label)}</div>${info}</div></div>${fault}${nextRow}</div>
     ${temps}
     <div class="pc-foot">${ctrls}${filamentSectionHTML(p)}</div>
   </article>`;
+}
+
+/** Kachel: Bild (Kamera, Druckvorschau oder Druckerbild), Zustand, Fortschritt und drei Werte – Details in der Leiste rechts */
+function tileHTML(p) {
+  const s = p.status || { state: 'offline', nozzles: [] };
+  const v = pView(p);
+  const active = ['printing', 'preparing', 'paused'].includes(s.state);
+  const item = S.queue.find((q) => q.printerId === p.id && (q.status === 'printing' || q.status === 'sending'));
+  const lastHist = S.history.find((h) => h.printerId === p.id);
+  const thumbFile = item?.file || (v.mode === 'clear' ? S.files.find((f) => f.name === lastHist?.file) : null) || (active ? S.files.find((f) => f.name === s.file) : null);
+  const cam = on('camera') && s.camera && s.online;
+  const art = `<span class="pt-art">${printerArt(p)}</span>`;
+  const media = cam
+    ? `<img class="pt-snap" data-snap="${esc(p.id)}" src="api/printers/${encodeURIComponent(p.id)}/camera.jpg?t=${snapTick}" alt="${esc(t('Kamerabild'))}" onerror="this.remove()">${thumbFile?.thumb ? `<img class="pt-mini" src="api/files/${esc(thumbFile.id)}/thumb" alt="">` : ''}`
+    : thumbFile?.thumb ? `<img class="pt-thumb" src="api/files/${esc(thumbFile.id)}/thumb" alt="">` : art;
+  const pct = Math.floor(s.progress ?? 0);
+  const end = s.remainingSec != null ? Date.now() + s.remainingSec * 1000 : null;
+  const what = item?.status === 'sending' ? t('Wird übertragen …')
+    : active ? (item?.part?.name || item?.file?.name || s.file || t('Druck'))
+    : v.mode === 'clear' ? (lastHist?.file || s.file || '')
+    : v.mode === 'offline' ? t(s.message || 'Keine Verbindung.')
+    : v.mode === 'error' ? t(s.message || s.hms?.[0]?.text || 'Der Drucker meldet einen Fehler.')
+    : t('Kein aktiver Druck');
+  const sub = active ? [item?.order?.nr, item?.order?.title].filter(Boolean).join(' · ') || (s.state === 'paused' && s.message ? t(s.message) : '') : '';
+  const temp = (x) => (x?.current != null ? `${Math.round(x.current)}°` : '–');
+  const hot = (s.nozzles || []).reduce((a, n) => (n.current != null && (a == null || n.current > a.current) ? n : a), null);
+  const queued = on('queue') ? S.queue.filter((q) => q.status === 'queued' && q.printerId === p.id).length : 0;
+  const stat = (l, val, attr = '') => `<div><span>${esc(l)}</span><b class="num" ${attr}>${val}</b></div>`;
+  const stats = active
+    ? stat(t('Restzeit'), s.remainingSec != null ? fmtDur(s.remainingSec) : '–') + stat(t('Fertig um'), end ? hm(new Date(end)) : '–') + stat(t('Schicht'), s.layer != null && s.totalLayers ? `${s.layer}/${s.totalLayers}` : '–')
+    : stat((s.nozzles || []).length > 1 ? t('Düse (max.)') : t('Düse'), temp(hot)) + stat(t('Bett'), temp(s.bed)) + (s.chamber ? stat(t('Kammer'), temp(s.chamber)) : stat(t('Geplant'), queued));
+  const action = v.mode === 'clear' ? `<button class="b b-sm b-done" data-act="plateClear" data-id="${p.id}">${ICON.check}${t('Platte ist frei')}</button>`
+    : v.mode === 'offline' && on('homeassistant') && p.settings?.powerEntity && p.power === 'off' ? `<button class="b b-sm b-go" data-bact="power" data-on="1" data-id="${p.id}">${BI.power}${t('Einschalten')}</button>` : '';
+  const sel = S.boardSel === p.id;
+  return `<article class="pt" data-tile="${esc(p.id)}" data-s="${v.cls}" tabindex="0" role="button" aria-pressed="${sel}" aria-label="${esc(t('{n} – Details', { n: p.name }))}">
+    <header class="pt-h"><div class="pt-n"><b>${esc(p.name)}</b><small>${esc(p.settings?.model || '')}</small></div><span class="pt-state"><i class="sdot s-${v.cls}"></i>${esc(active ? (s.state === 'paused' ? t('Pausiert') : `${pct} %`) : v.lamp)}</span></header>
+    <div class="pt-media">${media}</div>
+    <div class="pt-body"><div class="pt-what" title="${esc(what)}">${esc(what)}</div>${sub ? `<div class="pt-sub">${esc(sub)}</div>` : ''}
+      ${active ? `<div class="pt-bar"><i style="width:${pct}%"></i></div>` : ''}${action ? `<div class="pt-act">${action}</div>` : ''}</div>
+    <footer class="pt-f">${stats}</footer>
+  </article>`;
+}
+
+/** Detail-Leiste: die bisherige große Karte des gewählten Druckers */
+function boardDetailHTML(list) {
+  const p = list.find((x) => x.id === S.boardSel) || list[0];
+  if (!p) return '';
+  return `<aside class="bd-side ${boardSelect.open ? 'open' : ''}" aria-label="${esc(t('Details zu {n}', { n: p.name }))}"><button class="bd-close" data-bd-close aria-label="${esc(t('Schließen'))}">✕</button><div class="bd-in">${cardHTML(p)}</div></aside>`;
 }
 
 /**
@@ -271,7 +322,7 @@ function filamentSectionHTML(p) {
         <small>${esc(unmatched.map((x) => `${t(x.label)}: ${x.material}`).join(' · '))}</small></div>
         <button class="b b-sm b-go" data-fact="newSpools" data-printer="${p.id}">${t('Anlegen')}</button><button class="x" data-fact="ignoreSlots" data-printer="${p.id}" title="${esc(t('Nicht als Spule verwalten'))}">${t('Ignorieren')}</button></div>`
     : '';
-  return `<div class="sect">${t('FILAMENT')}<span class="r">${managed ? `<button class="x" data-view="slots" style="font-size:12.5px">${t('Belegung')}</button>` : ''}</span></div><div class="pbody">${prompt}<div class="fil-units">
+  return `<div class="sect">${t('Filament')}<span class="r">${managed ? `<button class="x" data-view="slots" style="font-size:12.5px">${t('Belegung')}</button>` : ''}</span></div><div class="pbody">${prompt}<div class="fil-units">
     ${Object.entries(groups).map(([name, list]) => {
       const u = units.find((x) => x.name === name);
       const h = hums.find((x) => x.unit === name);
@@ -332,12 +383,13 @@ function vBoard() {
       ${areaSwitchHTML()}
       <div id="headsum" style="width:100%">${headSummary()}</div></div>
     ${arrangeBarHTML('board')}
-    ${S.arrange === 'board' ? boardArrangeHTML(list) : list.length ? boardGroupsHTML(list) : `<div class="list"><div class="empty">${t('Kein Drucker passt zum Filter.')}</div></div>`}`;
+    ${S.arrange === 'board' ? boardArrangeHTML(list) : list.length ? `<div class="board-split"><div class="bd-tiles">${boardGroupsHTML(list)}</div>${boardDetailHTML(list)}</div>` : `<div class="list"><div class="empty">${t('Kein Drucker passt zum Filter.')}</div></div>`}`;
 }
 
 /** Drucker nach Bereichen gruppiert (ohne Bereiche: wie bisher ein Raster) – Gruppen lassen sich zuklappen */
 function boardGroupsHTML(list) {
-  if (!areas().length) return `<div class="grid" id="board">${list.map(cardHTML).join('')}</div>`;
+  if (!S.boardSel || !list.some((p) => p.id === S.boardSel)) S.boardSel = list[0]?.id || '';
+  if (!areas().length) return `<div class="tiles" id="board">${list.map(tileHTML).join('')}</div>`;
   let closed = [];
   try {
     closed = JSON.parse(localStorage.getItem('pd-area-closed') || '[]');
@@ -355,7 +407,7 @@ function boardGroupsHTML(list) {
     const isClosed = closed.includes(g.id);
     return `<section class="area-grp ${isClosed ? 'closed' : ''}">
       <button class="area-head" data-area-toggle="${esc(g.id)}" aria-expanded="${!isClosed}"><span class="area-caret">▾</span><b>${esc(g.name)}</b><span class="meta">${g.ps.length === 1 ? t('1 Drucker') : t('{n} Drucker', { n: g.ps.length })}</span><span class="area-cnt">${cnt}</span></button>
-      ${isClosed ? '' : `<div class="grid">${g.ps.map(cardHTML).join('')}</div>`}
+      ${isClosed ? '' : `<div class="tiles">${g.ps.map(tileHTML).join('')}</div>`}
     </section>`;
   }).join('');
 }
@@ -380,8 +432,14 @@ document.addEventListener('click', (e) => {
 });
 
 function updateTile(id) {
-  const el = $(`.pc[data-id="${CSS.escape(id)}"]`);
   const p = printerById(id);
+  const tile = $(`.pt[data-tile="${CSS.escape(id)}"]`);
+  if (tile && p) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = tileHTML(p);
+    holdScroll(() => morphNode(tile, tpl.content.firstElementChild));
+  }
+  const el = $(`.pc[data-id="${CSS.escape(id)}"]`);
   if (!el || !p) return;
   // Offene Auswahlfelder nicht unter dem Finger austauschen
   if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
@@ -397,6 +455,41 @@ function updateTile(id) {
 }
 
 VIEW_FN.board = vBoard;
+
+const narrowBoard = () => matchMedia('(max-width:1100px)').matches;
+function boardSelect(id) {
+  if (!id) return;
+  if (narrowBoard()) { boardSelect.open = true; $('.bd-side')?.classList.add('open'); }
+  if (S.boardSel === id) return;
+  S.boardSel = id;
+  try { localStorage.setItem('pd-board-sel', id); } catch { /* privat */ }
+  $$('.pt[data-tile]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.tile === id)));
+  const side = $('.bd-side');
+  const p = printerById(id);
+  if (side && p) {
+    side.querySelector('.bd-in').innerHTML = cardHTML(p);
+    side.setAttribute('aria-label', t('Details zu {n}', { n: p.name }));
+    attachCameras();
+  }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-bd-close]')) { boardSelect.open = false; $('.bd-side')?.classList.remove('open'); return; }
+  const tile = e.target.closest('.pt[data-tile]');
+  if (!tile || e.target.closest('button,a,select,input')) return;
+  boardSelect(tile.dataset.tile);
+});
+document.addEventListener('keydown', (e) => {
+  const tile = e.target.closest?.('.pt[data-tile]');
+  if (!tile || e.target !== tile || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  boardSelect(tile.dataset.tile);
+});
+// Kamerabilder in den Kacheln alle 20 Sekunden erneuern (nur sichtbare Seite)
+setInterval(() => {
+  if (S.view !== 'board' || document.hidden) return;
+  snapTick = Math.floor(Date.now() / 20000);
+  $$('img[data-snap]').forEach((img) => { img.src = `api/printers/${encodeURIComponent(img.dataset.snap)}/camera.jpg?t=${snapTick}`; });
+}, 20000);
 
 // ================================================================ Aktionen
 

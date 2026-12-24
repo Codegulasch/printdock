@@ -77,6 +77,17 @@ Die Liste der Einstellungs-Schlüssel steht in der [englischen Fassung](portal-a
 
 Status einer Bestellung: `offen` (wartet auf Zahlung, Ware reserviert bis `reserved_until`) → `bezahlt` → `versendet` bzw. `abgeholt`; außerdem `storniert` und `abgelaufen` (nicht rechtzeitig bezahlt, Ware zurück im Lager). Die Shop-Einstellungen (`shop_on`, `shop_versand`, `shop_pack_g`, `shop_free_from`, `shop_abholung`, `shop_paypal`, `shop_ueberweisung`, `shop_bank`, `shop_transfer_days`, `shop_reserve_min`, `paypal_client`, `paypal_secret`, `paypal_mode`) gehen über `config`; `paypal_secret` wird nie ausgegeben (`paypal_secret_set` zeigt, ob eins gespeichert ist), leer lässt es unverändert. `ping` meldet `features: [..., "shop"]` und `shop_unseen`.
 
+### Artikel aus PrintDock (ab Portal 1.8)
+
+Ab 1.8 pflegt PrintDock die Shop-Artikel (*Geschäft → Artikel*) und überträgt sie ins Portal; der Bestand kommt aus dem Lager in PrintDock. `ping` meldet dafür `features: [..., "pd_articles"]`.
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `shop_item` | POST | zusätzlich `pd_id` (Artikel) und `variants[].pd_id` (`<Artikel>/<Variante>`): ohne `id` wird über `pd_id` gefunden – anlegen oder ändern |
+| `shop_item_delete` | POST | auch `{ pd_id }` |
+| `shop_stock_pd` | POST | `{ stock: { "<Artikel>/<Variante>": n, … } }` → `{ stock }` – setzt den Bestand mehrerer Varianten |
+| `shop_orders` | GET | Positionen tragen `pd_id` der Variante |
+
 ## Statusseiten für Kunden
 
 Liefert das Portal auch die Statusseiten der Kunden, bietet es unter derselben Adresse und mit demselben Schlüssel die Schnittstelle des Status-Servers aus [`relay/`](../relay/README.de.md).

@@ -49,6 +49,7 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 - **Spool inventory** with AMS, ACE and toolhead slots, automatic deduction after every print, costs and low-stock warnings
 - **Reservation** for all open prints, **shopping list** with shop link, "ordered" and "arrived"
 - **Humidity**: monitoring of AMS/ACE, Home Assistant sensors and stations; **humidity check before starting** ("dry first, then start automatically"); **drying at the push of a button**
+- **WLED status light** (module): a LED strip per printer shows idle (green), printing (blue with progress bar), waiting (yellow) and fault (red), blinks briefly when a print finishes
 - **PrintDock Station** (ESP32 with NFC, scale, humidity sensor – DIY, printable case still in the works) as a **workbench**: place a spool → recognised, weighed, loaded into a free slot with one button; create or assign new tags, history, notice from anywhere and **stocktake**
 - **Read and write RFID/NFC tags with the phone** (Chrome on Android); spool labels with QR code
 - **Spoolman** optional – import inventory and report usage back
@@ -58,6 +59,9 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 - **Status link per order**: progress, due date, expected finish, post-processing and photos of finished parts – no costs, no login
 - **Your own status server** (`relay/`): customer links work from anywhere without opening the home network – as **PHP for regular web hosting** or Node.js/Docker
 - **Labels** for finished parts with a QR code to the status link
+- **Sales**: orders from Etsy (more channels to follow) in one inbox – map listings to parts once, PrintDock creates the job, *Ship* reports the tracking number back; GoBD invoices with e-invoice and DATEV export, delivery notes, customers, stock, rules, DHL labels and laser-cut shipping boxes (LightBurn project with personal engraving). See [Sales](docs/sales.md)
+- **Jobs** as one area: inbox (Etsy, print portal, portal shop in one list), jobs, library (parts, files, models), customers, invoices, stock, shipping boxes and setup.
+- **Models (OpenSCAD)**: parametric models right in PrintDock – Customizer as a form, 3D preview even on your phone, print file in one click, personalised parts for orders. See [Models](docs/models.md)
 - **Print portal**: requests, quotes and settings of your own portal right in PrintDock, fetch confirmed orders, report progress back, and **workshop live** – a public "What's printing?" page with printer nicknames
 
 ### Home Assistant
