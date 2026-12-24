@@ -16,6 +16,7 @@ const { Filament } = require('./lib/filament');
 const demoData = require('./lib/demo-data');
 const { HomeAssistant } = require('./lib/homeassistant');
 const { Wled } = require('./lib/wled');
+const { ScreenPackage, MAX: SCREEN_PKG_MAX } = require('./lib/screenpkg');
 const app = require('./lib/app');
 const stats = require('./lib/stats');
 const hms = require('./lib/hms');
@@ -28,6 +29,7 @@ let sales = null; // Verkauf (Etsy …), Rechnungen, Lager
 
 const PORT = Number(process.env.PORT) || 3080;
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const screenPkg = new ScreenPackage(DATA_DIR); // Update-Paket für PrintDock Screen
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PRINTERS_FILE = path.join(DATA_DIR, 'printers.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
@@ -814,7 +816,7 @@ function serveStatic(req, res) {
 }
 
 /** Kompakte Daten für PrintDock Screen: nächste Aufträge, Spulen an den Werkzeugen, Lager, fällige Wartung. */
-function screenView(cfg) {
+function screenView(cfg, req) {
   const fil = require('./lib/app').moduleOn('filament') ? filament.view() : { spools: [], printers: [] };
   const spoolOut = (s) => s && { id: s.id, nr: s.nr, material: s.material, brand: s.brand || '', colorName: s.colorName || '', color: s.color, remaining: Math.round(s.remaining || 0) };
   const pf = fil.printers.find((p) => p.id === cfg.id);
@@ -833,7 +835,8 @@ function screenView(cfg) {
     }));
   const tasks = production.maintenanceView().tasks.filter((t) => t.printerId === cfg.id)
     .map((t) => ({ id: t.id, title: t.title, state: t.state, remaining: t.remaining, unit: t.unitLabel, ratio: Math.round(t.ratio * 100) }));
-  return { printer: { id: cfg.id, name: cfg.name }, plateCheck: Boolean(require('./lib/app').plateCheck), queue, slots, spools, maintenance: tasks, version: APP_VERSION };
+  const screenUpdate = req ? screenPkg.offerFor(String(req.headers['x-screen-version'] || '').trim()) : null;
+  return { printer: { id: cfg.id, name: cfg.name }, plateCheck: Boolean(require('./lib/app').plateCheck), queue, slots, spools, maintenance: tasks, version: APP_VERSION, screenUpdate };
 }
 
 async function handleApi(req, res, url) {
@@ -1978,27 +1981,54 @@ async function handleApi(req, res, url) {
   }
 
   // ---- Drucker
+  // ---- PrintDock Screen: Update-Paket hochladen (Admin) und anzeigen
+  if (resource === 'screen-package' && !id) {
+    if (req.method === 'GET') return sendJson(res, 200, { package: screenPkg.view() });
+    if (req.method === 'DELETE') { screenPkg.remove(); broadcast('printers', null); return sendJson(res, 200, { package: null }); }
+    if (req.method === 'POST') {
+      const buf = await new Promise((resolve, reject) => {
+        const chunks = [];
+        let size = 0;
+        req.on('data', (c) => { size += c.length; if (size > SCREEN_PKG_MAX) { reject(httpError(413, 'Paket ist zu groß')); req.destroy(); } else chunks.push(c); });
+        req.on('end', () => resolve(Buffer.concat(chunks)));
+        req.on('error', reject);
+      });
+      const pkg = screenPkg.save(buf);
+      broadcast('printers', null);
+      return sendJson(res, 200, { package: pkg });
+    }
+  }
+
   // ---- PrintDock Screen: eigene Oberfläche auf dem Snapmaker U1 holt hier kompakt, was sie anzeigt
   if (resource === 'screen' && id) {
     const cfg = printerConfigs.find((p) => p.id === id);
     if (!cfg) throw httpError(404, 'Drucker nicht gefunden');
-    if (!action && req.method === 'GET') return sendJson(res, 200, screenView(cfg));
+    if (!action && req.method === 'GET') return sendJson(res, 200, screenView(cfg, req));
     const b = req.method === 'POST' ? await readBody(req) : {};
     if (action === 'start' && req.method === 'POST') {
       if (b.plateConfirmed) production.setPlateClear(cfg.id, true);
       else if (app.plateCheck) throw httpError(409, 'Bitte bestätigen, dass die Druckplatte geräumt ist');
       await production.start(String(b.itemId || ''), cfg.id, { manual: true });
-      return sendJson(res, 200, screenView(cfg));
+      return sendJson(res, 200, screenView(cfg, req));
     }
     if (action === 'assign' && req.method === 'POST') {
       filament.assign(cfg.id, String(b.key || ''), b.spoolId || null);
-      return sendJson(res, 200, screenView(cfg));
+      return sendJson(res, 200, screenView(cfg, req));
+    }
+    if (action === 'plate' && req.method === 'POST') {
+      production.setPlateClear(cfg.id, b.clear !== false);
+      return sendJson(res, 200, screenView(cfg, req));
+    }
+    if (action === 'package' && req.method === 'GET') {
+      if (!screenPkg.view()) throw httpError(404, 'In PrintDock liegt kein Screen-Paket');
+      res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Length': screenPkg.view().size, 'Content-Disposition': 'attachment; filename="printdock-screen-u1.tar.gz"' });
+      return fs.createReadStream(screenPkg.file).pipe(res);
     }
     if (action === 'maint' && req.method === 'POST') {
       const task = production.maintenanceView().tasks.find((t) => t.id === b.taskId && t.printerId === cfg.id);
       if (!task) throw httpError(404, 'Wartung nicht gefunden');
       production.taskDone(task.id, 'am Drucker abgehakt (PrintDock Screen)');
-      return sendJson(res, 200, screenView(cfg));
+      return sendJson(res, 200, screenView(cfg, req));
     }
   }
 

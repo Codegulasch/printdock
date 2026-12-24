@@ -1304,7 +1304,8 @@ function printerDialog(p = null) {
     </fieldset>
     <p class="form-error" hidden></p>
     ${p ? `<p class="hint" style="margin:0">${t('Zeigt etwas nicht richtig an (Filament, Lüfter, Licht)? Diagnose-Daten herunterladen und mitschicken – sie enthalten, was der Drucker meldet, aber keine Zugangsdaten.')} <a href="api/printers/${esc(p.id)}/diagnostics" download>${t('Diagnose-Daten')}</a></p>` : ''}
-    ${p && p.driver === 'moonraker' ? `<p class="hint" style="margin:0">${t('Läuft PrintDock Screen auf dem Drucker (Snapmaker U1)? Koppeln schickt Adresse und Schlüssel dieses PrintDock an den Drucker – danach zeigt das Display Aufträge, Spulen und Wartung.')} <button class="b" type="button" data-screen>${t('PrintDock Screen koppeln')}</button></p>` : ''}
+    ${p && p.driver === 'moonraker' ? `<p class="hint" style="margin:0">${t('Läuft PrintDock Screen auf dem Drucker (Snapmaker U1)? Koppeln schickt Adresse und Schlüssel dieses PrintDock an den Drucker – danach zeigt das Display Aufträge, Spulen und Wartung.')} <button class="b" type="button" data-screen>${t('PrintDock Screen koppeln')}</button></p>
+      <p class="hint" style="margin:0" data-spkg>${t('Update für PrintDock Screen: Paket hier hochladen, dann auf dem Display unter Einstellungen → Neue Version installieren.')} <span data-spkg-ver></span> <label class="b b-sm" style="cursor:pointer">${t('Paket hochladen')}<input type="file" accept=".gz,.tgz,application/gzip" data-spkg-file hidden></label></p>` : ''}
     <div class="dlg-actions">${p ? `<button class="b b-fault left" type="button" data-del>${t('Entfernen')}</button>` : ''}<button class="b" type="button" data-close>${t('Abbrechen')}</button><button class="b b-done">${t('Speichern')}</button></div></form>`);
   const form = $('form', d);
   const renderFields = (values = {}) => {
@@ -1324,6 +1325,22 @@ function printerDialog(p = null) {
     });
   }
   $('[data-screen]', d)?.addEventListener('click', () => run(() => api(`printers/${p.id}/screen-pair`, { method: 'POST' }), t('PrintDock Screen gekoppelt')));
+  // Update-Paket für PrintDock Screen (gilt für alle gekoppelten Displays)
+  const spkgVer = $('[data-spkg-ver]', d);
+  const spkgShow = (pkg) => { if (spkgVer) spkgVer.textContent = pkg ? t('Bereit: {v}', { v: pkg.version }) : t('Noch kein Paket.'); };
+  if (spkgVer) api('screen-package').then((r) => spkgShow(r.package)).catch(() => {});
+  $('[data-spkg-file]', d)?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const j = await api('screen-package', { method: 'POST', raw: true, body: f, headers: { 'Content-Type': 'application/gzip' } });
+      spkgShow(j.package);
+      toast(t('PrintDock Screen {v} liegt bereit', { v: j.package.version }));
+    } catch (err) {
+      toast(err.message, 'bad');
+    }
+    e.target.value = '';
+  });
   $('[data-wled-test]', d)?.addEventListener('click', async () => {
     const msg = $('[data-wled-msg]', d);
     msg.textContent = t('Teste …');

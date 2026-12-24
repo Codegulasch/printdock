@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0
+- **PrintDock Screen updates via PrintDock**: upload the printdock-screen-u1.tar.gz once (edit printer → Upload package); every paired display offers the new version under Settings and installs it itself – no SSH
+- PrintDock Screen can report "plate is clear" from its print-finished card
+
 ## 0.35.0
 - **New look**: calmer, more professional interface – Inter typeface (bundled, no more Google Fonts), quieter colours with clear status colours (idle green, printing blue, waiting yellow, fault red), sentence-case labels, compact buttons, light and dark
 - **Sidebar** with sections (Production, Stock, Operations), counters as text and a **search over everything** (Ctrl/⌘ + K): pages, printers, orders, files, spools
