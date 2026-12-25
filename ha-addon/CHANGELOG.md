@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0
+- **PrintDock Station with touch display** (ES3C40P, firmware 0.4.0): place a spool and see what is left, load it, write tags, create a new spool or copy an existing one – all on the display. It follows the accent colour set in PrintDock
+- Blank tags are written right after creating or choosing a spool; tags that already carry data are only linked, never overwritten
+- Existing stations with the small display work as before
+
 ## 0.37.0
 - **New look, shared with PrintDock Screen**: grey background, white boxes without borders, a coloured sidebar, larger headings, one typeface (Archivo, bundled), light and dark
 - **Any accent colour**: Settings → General → Accent colour offers nine colours plus your own; sidebar, buttons and the dark theme are derived from it and stay readable. The default is now green – installations still on the old default (cobalt) switch once, pick any other colour afterwards

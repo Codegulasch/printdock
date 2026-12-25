@@ -12,6 +12,8 @@
 //   btn | btn long               Taste kurz/lang
 //   env <rF%> [°C]               Messwert des Feuchtesensors
 //   --sensor-only                Station nur mit Feuchtesensor (ohne NFC und Waage)
+//   act <Aktion> [JSON]          Knopf am Touch-Display (mit --touch), z. B. act place · act create {"m":"PLA","hex":"#C8102E"}
+//   --touch                      Station mit Touch-Display: bekommt „view“ statt „show“
 //   show                         aktuellen Tag-Inhalt anzeigen
 //   quit
 const readline = require('readline');
@@ -51,13 +53,14 @@ const log = (...a) => !quiet && console.log(...a);
 
 ws.addEventListener('open', () => {
   log(`verbunden mit ${url} als ${id}`);
-  send({ t: 'hello', id, name: 'Sim-Station', fw: 'sim-1.0', hw: 'simulator', caps: args.includes('--bare') ? { nfc: false, scale: false, display: true, led: true, humidity: false } : args.includes('--sensor-only') ? { nfc: false, scale: false, display: true, led: true, humidity: true } : { nfc: true, scale: true, display: true, led: true, humidity: true }, token });
+  send({ t: 'hello', id, name: 'Sim-Station', fw: 'sim-1.0', hw: 'simulator', caps: args.includes('--bare') ? { nfc: false, scale: false, display: true, led: true, humidity: false } : args.includes('--sensor-only') ? { nfc: false, scale: false, display: true, led: true, humidity: true } : { nfc: true, scale: true, display: true, led: true, humidity: true, touch: args.includes('--touch') }, token });
 });
 ws.addEventListener('close', (e) => { log(`getrennt (${e.code})`); process.exit(0); });
 ws.addEventListener('error', (e) => { console.error('Fehler:', e.message || e); });
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.t === 'show') return log(`┌ DISPLAY ${m.color || ''} ${m.beep ? `♪${m.beep}` : ''}\n│ ${m.lines.join('\n│ ')}\n└`);
+  if (m.t === 'view') return args.includes('--json') ? console.log(JSON.stringify(m)) : log('ANSICHT', m.v, JSON.stringify(m).slice(0, 300));
   if (m.t === 'pair') return log(`Kopplungscode: ${m.code}`);
   if (m.t === 'welcome') { token = m.token; return log(`gekoppelt als „${m.name}“ – Token: ${m.token}`); }
   if (m.t === 'tare') { scaleOffset = raw; log('Tara'); return sendWeight(); }
@@ -105,6 +108,7 @@ function cmd(line) {
     return send(msg);
   }
   if (c === 'btn') return send({ t: 'button', press: rest[0] === 'long' ? 'long' : 'short' });
+  if (c === 'act') return send({ t: 'act', do: rest[0], ...(rest[1] ? JSON.parse(rest.slice(1).join(' ')) : {}) });
   if (c === 'show') return log(tag?.mem ? tags.decode(tag.mem.toString('hex')) : tag);
   if (c === 'quit') return ws.close();
   log('unbekannt:', c);

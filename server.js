@@ -190,6 +190,7 @@ const stations = new Stations({
   spools: () => require('./lib/filament').db.data.spools,
   printers: () => printerConfigs,
   baseUrl: () => ha?.directUrl || '',
+  accent: () => app.accent,
   broadcast,
 });
 filament.ctx.onPlaced = (spool, cfg, slot, source) => stations.onPlaced(spool, cfg, slot, source);
