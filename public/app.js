@@ -374,7 +374,7 @@ function langPref() {
 }
 function applyAppearance() {
   const a = S.app || {};
-  document.documentElement.dataset.accent = a.accent || 'cobalt';
+  applyAccent(a.accent);
   document.documentElement.dataset.density = a.density || 'standard';
   setLang(langPref() || a.lang || 'de');
   applyTheme();

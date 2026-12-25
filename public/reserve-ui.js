@@ -10,7 +10,7 @@ function reserveSpoolHTML(s) {
   const r = S.res?.spools?.[s.id];
   if (!r || s.archived) return '';
   const bad = r.free < 0;
-  return `<div class="meta res-line ${bad ? 'bad' : ''}" title="${esc(t('Für offene Drucke in der Warteschlange vorgemerkt'))}">🔒 ${t('{g} g reserviert ({n} Drucke)', { g: fnum(r.reserved, 0), n: r.jobs })} · ${bad ? t('es fehlen {g} g', { g: fnum(-r.free, 0) }) : t('{g} g frei', { g: fnum(r.free, 0) })}</div>`;
+  return `<div class="meta res-line ${bad ? 'bad' : ''}" title="${esc(t('Für offene Drucke in der Warteschlange vorgemerkt'))}">${t('{g} g reserviert ({n} Drucke)', { g: fnum(r.reserved, 0), n: r.jobs })} · ${bad ? t('es fehlen {g} g', { g: fnum(-r.free, 0) }) : t('{g} g frei', { g: fnum(r.free, 0) })}</div>`;
 }
 
 /** Warnung am Warteschlangen-Eintrag */

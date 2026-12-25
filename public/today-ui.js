@@ -214,20 +214,25 @@ function vToday() {
 
   // Drucker: alle im Bereich, mit Ampel, Datei/Fortschritt bzw. Zustand
   const prs = (typeof sortPrinters === 'function' ? sortPrinters(S.printers) : S.printers).filter(inAreaP);
-  const prHTML = prs.slice(0, 6).map((p) => {
+  const prHTML = prs.slice(0, 10).map((p) => {
     const v = pView(p);
     const st = p.status || {};
     const active = ['printing', 'preparing', 'paused'].includes(st.state);
-    const pct = Math.floor(st.progress || 0);
-    const end = st.remainingSec ? new Date(Date.now() + st.remainingSec * 1000) : null;
-    const sub = active ? `${esc(st.file || '')} · ${pct} %${end ? ` · ${t('fertig um {t}', { t: end.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) })}` : ''}`
-      : v.mode === 'clear' ? `${t('Platte räumen')}${st.file ? ` · ${esc(st.file)}` : ''}` : esc(t(st.message || '')) || v.lamp;
-    return `<div class="td-pr"><span class="td-dot ${v.cls}"></span><div class="td-pr-t"><b>${esc(p.name)}</b>${active ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}<small>${sub}</small></div><span class="meta num">${active && st.remainingSec ? fmtDur(st.remainingSec) : v.lamp}</span></div>${active && typeof firstLayerHTML === 'function' ? firstLayerHTML(p) : ''}`;
+    const clear = v.mode === 'clear';
+    const pct = clear ? 100 : Math.floor(st.progress || 0);
+    const name = st.file || (clear ? (S.history || []).find((h) => h.printerId === p.id)?.file : '') || '';
+    const f = active || clear ? (S.files || []).find((x) => x.name === name) : null;
+    const end = active && st.state !== 'paused' && st.remainingSec ? new Date(Date.now() + st.remainingSec * 1000).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '';
+    const foot = end ? t('fertig um {t}', { t: end }) : active || v.mode === 'error' || v.mode === 'offline' ? esc(t(st.message || '')) : clear ? t('Druck ist fertig') : t('bereit');
+    return `<button type="button" data-view="board" data-boardsel="${esc(p.id)}" data-s="${v.cls}"><b>${esc(p.name)}</b><span class="z"><i class="sdot s-${v.cls}"></i>${esc(v.lamp)}</span>
+      <span class="pic">${f?.thumb ? `<img src="api/files/${esc(f.id)}/thumb" alt="" loading="lazy">` : typeof printerArt === 'function' ? printerArt(p) : ''}</span>
+      <span class="f">${esc(active || clear ? name : t('Kein aktiver Druck'))}</span><span class="p num">${active || clear ? `${pct} %` : ''}</span>
+      <span class="bar ${active || clear ? '' : 'leer'}"><i style="width:${pct}%"></i></span><small>${foot || '&nbsp;'}</small></button>${active && typeof firstLayerHTML === 'function' ? firstLayerHTML(p) : ''}`;
   }).join('');
 
   // Filament: knappe Spulen und was auf der Station liegt
   const low = on('filament') ? (F.spools || []).filter((s) => s.low && !s.archived).sort((a, b) => a.remaining - b.remaining) : [];
-  const filHTML = low.slice(0, 3).map((s) => `<button class="td-sp" data-fact="sheet" data-id="${s.id}">${spoolRing(s.color, pctOf(s), 30)}<span><b>${esc(s.nr)} ${esc(s.material)}${s.colorName ? ` ${esc(t(s.colorName))}` : ''}</b><small>${fnum(s.remaining, 0)} g · ${spoolPlace(s)}</small></span><span class="td-warn">${t('knapp')}</span></button>`).join('');
+  const filHTML = low.slice(0, 3).map((s) => `<button class="td-sp" data-fact="sheet" data-id="${s.id}">${spoolRing(s.color, pctOf(s), 38)}<span><b>${esc(s.nr)} ${esc(s.material)}${s.colorName ? ` ${esc(t(s.colorName))}` : ''}</b><small>${fnum(s.remaining, 0)} g · ${spoolPlace(s)}</small></span><span class="td-warn">${t('knapp')}</span></button>`).join('');
   const mini = on('filament') && typeof stationMiniHTML === 'function' ? stationMiniHTML() : '';
 
   // Letzte 7 Tage aus dem Verlauf
@@ -253,13 +258,13 @@ function vToday() {
   const qPlan = on('queue') ? S.queue.filter((q) => q.status === 'queued').length : 0;
   const planSum = on('queue') ? S.queue.filter((q) => q.status === 'queued').reduce((a, q) => a + (q.file?.meta?.estimatedSec || 0), 0) : 0;
   const cards = {
+    printers: prs.length ? card('td-frei', t('Drucker#pl'), '', `<div class="td-prs">${prHTML}</div>${more(prs.length - 10, 'board')}`) : card('', t('Drucker#pl'), '', `<div class="td-empty">${t('Noch kein Drucker angelegt.')}</div>`),
     plan: prs.length ? card('td-plan', `${t('Belegung')}<span class="td-sub">${qPlan ? t('{n} Drucke in der Warteschlange, {d} Druckzeit', { n: qPlan, d: fmtDur(planSum) }) : t('Warteschlange leer')}</span>`, on('queue') ? link('queue', t('Warteschlange')) : '', planHTML(prs)) : '',
     todo: card('td-todo', t('Braucht dich'), items.length ? `<span class="td-n">${items.length}</span>` : '', items.length ? items.join('') : `<div class="td-empty td-allok">✓ ${t('Alles erledigt – nichts zu tun.')}</div>`),
     next: on('queue') ? card('', t('Als Nächstes'), link('queue', t('Warteschlange')), `${nextHTML || `<div class="td-empty">${t('Nichts in der Warteschlange.')}</div>`}${more(qCount - next.length, 'queue')}`) : '',
     filament: on('filament') ? card('', t('Filament'), link('spools', t('Spulen')), `${filHTML || `<div class="td-empty">✓ ${t('Keine Spule wird knapp.')}</div>`}${more(low.length - 3, 'spools')}${mini ? `<div class="td-foot">${mini}</div>` : ''}`) : '',
     dues: soon.length || S.arrange === 'today' ? card('', t('Termine diese Woche'), on('orders') ? link('orders', t('Aufträge')) : '', soon.length ? `<div class="td-dues">${soonHTML}</div>` : `<div class="td-empty">${t('Keine Termine in den nächsten 7 Tagen.')}</div>`) : '',
     week: card('', t('Letzte 7 Tage'), on('stats') ? link('stats', t('Statistik')) : '', weekHTML),
-    printers: card('', t('Drucker#pl'), link('board', t('Übersicht')), `${prHTML || `<div class="td-empty">${t('Noch kein Drucker angelegt.')}</div>`}${more(prs.length - 6, 'board')}`),
   };
   return `<div class="page-head"><h1>${TODAY_ICON}${t('Heute')}</h1><span class="meta">${esc(dateTxt)}</span>${arrangeBtnHTML('today')}</div>
     ${legendHTML()}
@@ -289,3 +294,9 @@ document.addEventListener('click', async (e) => {
     if (r) reload('files');
   }
 });
+
+// Drucker auf „Heute“ angetippt: auf der Drucker-Seite gleich diesen zeigen
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-boardsel]');
+  if (b) S.boardSel = b.dataset.boardsel;
+}, true);

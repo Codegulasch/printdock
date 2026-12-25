@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0
+- **New look, shared with PrintDock Screen**: grey background, white boxes without borders, a coloured sidebar, larger headings, one typeface (Archivo, bundled), light and dark
+- **Any accent colour**: Settings → General → Accent colour offers nine colours plus your own; sidebar, buttons and the dark theme are derived from it and stay readable. The default is now green – installations still on the old default (cobalt) switch once, pick any other colour afterwards
+- **Status by shape and colour**: triangle = printing, two bars = waiting, ring = idle, warning triangle = fault. Status colours never follow the accent colour; printing is now green, idle is neutral
+- **Today** starts with all printers side by side: state, preview of the part, progress and finish time. Tap one to open its details
+- **Filament**: spools are drawn in their real colour and as full as they are
+
 ## 0.36.0
 - **PrintDock Screen updates via PrintDock**: upload the printdock-screen-u1.tar.gz once (edit printer → Upload package); every paired display offers the new version under Settings and installs it itself – no SSH
 - PrintDock Screen can report "plate is clear" from its print-finished card

@@ -14,17 +14,8 @@ function spoolPlace(s) {
   return `${esc(p?.name || t('Drucker'))} · ${esc(slot?.label || s.slot.key)}`;
 }
 
-/** Spulen-Symbol: Ring zeigt die Restmenge. */
-function spoolRing(color, pct, size = 54) {
-  const r = 22;
-  const c = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(100, pct ?? 0));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 54 54" aria-hidden="true" style="flex:none">
-    <circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--line)" stroke-width="9" opacity=".55"/>
-    <circle cx="27" cy="27" r="${r}" fill="none" stroke="${esc(color || '#888')}" stroke-width="9" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 27 27)"/>
-    <circle cx="27" cy="27" r="${r + 4.5}" fill="none" stroke="var(--line)" stroke-width="1"/>
-    <circle cx="27" cy="27" r="7" fill="var(--panel)" stroke="var(--line)"/></svg>`;
-}
+/** Spule in ihrer Farbe, so voll wie die Restmenge */
+const spoolRing = (color, pct, size = 54) => spoolArt(color, pct, size);
 
 const pctOf = (s) => (s.netWeight ? Math.round((s.remaining / s.netWeight) * 100) : 0);
 
@@ -130,7 +121,7 @@ function vSpools() {
     .map(([k, l]) => `<button class="chip" data-fact="spFilter" data-k="${k}" aria-pressed="${S.spFilter === k}">${t(l)}</button>`).join('');
   const active = F.spools.filter((s) => !s.archived);
   const cards = list.map((s) => `<article class="card spool ${s.low ? 'is-low' : ''}">
-      <div class="sp-top">${spoolRing(s.color, pctOf(s))}<div style="min-width:0">
+      <div class="sp-top">${spoolRing(s.color, pctOf(s), 76)}<div style="min-width:0">
         <h3 class="sp-open" data-fact="sheet" data-id="${s.id}" title="${esc(t('Spule öffnen'))}"><span class="meta num">${esc(s.nr)}</span> ${esc(s.material)}${s.colorName ? ` · ${esc(t(s.colorName))}` : ''}</h3>
         <div class="meta">${esc(s.brand || t('Hersteller unbekannt'))}${s.diameter !== 1.75 ? ` · ${s.diameter} mm` : ''}${s.rfid ? ' · RFID' : ''}</div></div></div>
       <div class="sp-amt"><b class="num">${fnum(s.remaining, 0)} g</b><span class="meta">${t('von {g} g', { g: fnum(s.netWeight, 0) })}</span>${s.low && !s.archived ? `<span class="pill pause">${t('knapp')}</span>` : ''}</div>
@@ -145,7 +136,7 @@ function vSpools() {
       </div></article>`).join('');
   return `${stripHTML()}<div class="bar-row"><h2>${t('Spulen')}</h2><div class="chips">${chips}</div>
       ${mats.length > 1 ? `<select class="in" data-fact-change="spMaterial" aria-label="${t('Material')}"><option value="">${t('Alle Materialien')}</option>${mats.map((m) => `<option ${m === S.spMaterial ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}
-      <button class="b b-sm" data-nfc="scan" title="${esc(t('RFID/NFC-Tag mit dem Handy lesen'))}">📱 ${t('Tag lesen')}</button><button class="b b-sm" data-fact="labels">${t('Etiketten')}</button><button class="b b-sm b-go" data-fact="editSpool">${ICON.plus}${t('Neue Spule')}</button></div>
+      <button class="b b-sm" data-nfc="scan" title="${esc(t('RFID/NFC-Tag mit dem Handy lesen'))}">${t('Tag lesen')}</button><button class="b b-sm" data-fact="labels">${t('Etiketten')}</button><button class="b b-sm b-go" data-fact="editSpool">${ICON.plus}${t('Neue Spule')}</button></div>
     ${pendingTagHTML(F)}${armedHTML(F)}${typeof stationMiniHTML === 'function' && stationMiniHTML() ? `<div class="st-minis">${stationMiniHTML()}</div>` : ''}
     <div class="strip" style="margin-top:-4px"><div><b class="num">${active.length}</b><span>${t('Spulen')}</span></div>
       <div><b class="num">${fnum(active.reduce((a, s) => a + s.remaining, 0) / 1000, 1)} kg</b><span>${t('auf Lager')}</span></div>

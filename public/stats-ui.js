@@ -78,7 +78,7 @@ function vStats() {
   const css = getComputedStyle(document.documentElement);
   const col = (v) => css.getPropertyValue(v).trim();
   const segs = [
-    { key: 'ok', label: t('erfolgreich'), color: col('--st-free') },
+    { key: 'ok', label: t('erfolgreich'), color: col('--run') },
     { key: 'cancelled', label: t('abgebrochen'), color: col('--st-wait') },
     { key: 'failed', label: t('fehlgeschlagen'), color: col('--st-fault') },
   ];

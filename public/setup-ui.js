@@ -45,7 +45,7 @@ function discoverHTML(mods = {}) {
     <div class="disc">${off.map(([k, l, d]) => `<div class="disc-i"><b>${esc(t(l))}</b><span>${esc(t(d))}</span><button class="b b-sm" data-g-on="${k}">${t('Einschalten')}</button></div>`).join('')}</div>`;
 }
 
-const ACCENTS = [['cobalt', 'Kobalt'], ['violet', 'Violett'], ['petrol', 'Petrol'], ['green', 'Grün'], ['orange', 'Orange'], ['magenta', 'Magenta'], ['graphite', 'Graphit']];
+const ACCENTS = [['green', 'Grün'], ['steel', 'Stahlblau'], ['paprika', 'Paprika'], ['petrol', 'Petrol'], ['cobalt', 'Kobalt'], ['violet', 'Violett'], ['magenta', 'Magenta'], ['orange', 'Orange'], ['graphite', 'Graphit']];
 
 /** Abhängigkeiten: Aufträge brauchen Warteschlange und Dateien, Warteschlange braucht Dateien. */
 function fixModules(m, changed) {
@@ -63,7 +63,7 @@ function moduleGrid(mods, attr) {
 }
 
 function accentPicker(cur, attr) {
-  return `<div class="accents">${ACCENTS.map(([k, l]) => `<button type="button" class="acc-sw" ${attr}="${k}" data-a="${k}" aria-pressed="${cur === k}" title="${esc(t(l))}"><i></i><span>${esc(t(l))}</span></button>`).join('')}</div>`;
+  return `<div class="accents">${ACCENTS.map(([k, l]) => `<button type="button" class="acc-sw" ${attr}="${k}" style="--c:${ACCENT_HEX[k]}" aria-pressed="${cur === k}" title="${esc(t(l))}"><i></i><span>${esc(t(l))}</span></button>`).join('')}</div>`;
 }
 
 function themePicker(cur, attr) {
@@ -132,7 +132,7 @@ const W = { step: 0 };
 function showSetup() {
   const a = S.app;
   Object.assign(W, {
-    step: 0, lang: LANG, theme: themeGet(), accent: a.accent || 'cobalt', modules: { ...a.modules }, plateCheck: a.plateCheck !== false,
+    step: 0, lang: LANG, theme: themeGet(), accent: a.accent || 'green', modules: { ...a.modules }, plateCheck: a.plateCheck !== false,
     authOn: a.auth?.enabled || false, user: a.auth?.user || 'admin', pw: '', start: 'demo',
   });
   renderSetup();
@@ -237,7 +237,7 @@ document.addEventListener('click', async (e) => {
   }
   if (ac) {
     W.accent = ac;
-    document.documentElement.dataset.accent = ac;
+    applyAccent(ac);
     return renderSetup();
   }
   if (!w) return;
@@ -288,7 +288,6 @@ const MODULE_GROUPS = [
   ['Anbindungen', ['camera', 'notifications', 'homeassistant', 'slicer']],
   ['Sonstiges', ['demo']],
 ];
-const ACCENT_HEX = { cobalt: '#3F5BD8', violet: '#7C3AED', petrol: '#0E7490', green: '#15803D', orange: '#D9531E', magenta: '#BE185D', graphite: '#475569' };
 const seg = (items, cur, attr) => `<div class="seg" role="group">${items.map(([k, l]) => `<button type="button" ${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 const lrow = (label, hint, control) => `<div class="lrow"><div class="lt"><b>${label}</b>${hint ? `<span>${hint}</span>` : ''}</div><div class="lc">${control}</div></div>`;
 
@@ -310,7 +309,7 @@ function vGeneral() {
           ${lrow(t('Sprache'), '', seg([['de', 'Deutsch'], ['en', 'English']], a.lang, 'data-gact="lang" data-v'))}
           ${lrow(t('Erscheinungsbild'), '', seg([['auto', t('Auto')], ['light', t('Hell')], ['dark', t('Dunkel')]], themeGet(), 'data-g-theme'))}
           ${lrow(t('Größe'), '', seg([['compact', 'A<sub>−</sub>'], ['standard', 'A'], ['large', 'A<sup>+</sup>']], a.density || 'standard', 'data-gact="density" data-v'))}
-          ${lrow(t('Akzentfarbe'), esc(t(ACCENTS.find((x) => x[0] === a.accent)?.[1] || 'Kobalt')), `<div class="swatches">${ACCENTS.map(([k, l]) => `<button type="button" class="swb" style="--c:${ACCENT_HEX[k]}" data-g-accent="${k}" aria-pressed="${a.accent === k}" title="${esc(t(l))}" aria-label="${esc(t(l))}"></button>`).join('')}</div>`)}
+          ${lrow(t('Akzentfarbe'), esc(ACCENTS.some((x) => x[0] === a.accent) ? t(ACCENTS.find((x) => x[0] === a.accent)[1]) : t('Eigene Farbe {c}', { c: accentHex(a.accent).toUpperCase() })), `<div class="swatches">${ACCENTS.map(([k, l]) => `<button type="button" class="swb" style="--c:${ACCENT_HEX[k]}" data-g-accent="${k}" aria-pressed="${a.accent === k}" title="${esc(t(l))}" aria-label="${esc(t(l))}"></button>`).join('')}<label class="swb swb-own ${ACCENT_HEX[a.accent] ? '' : 'on'}" style="--c:${accentHex(a.accent)}" title="${esc(t('Eigene Farbe wählen'))}"><input type="color" data-g-own value="${accentHex(a.accent).toLowerCase()}" aria-label="${esc(t('Eigene Farbe wählen'))}"></label></div>`)}
         </div>
         ${typeof navSettingsHTML === 'function' ? navSettingsHTML() : ''}
       </div>
@@ -634,3 +633,7 @@ document.addEventListener('click', async (e) => {
   if (r) S.autobackup = r;
   render();
 });
+
+// Eigene Akzentfarbe: beim Ziehen sofort zeigen, beim Loslassen speichern
+document.addEventListener('input', (e) => { if (e.target.matches('[data-g-own]')) applyAccent(e.target.value); });
+document.addEventListener('change', (e) => { if (e.target.matches('[data-g-own]')) saveApp({ accent: e.target.value }); });

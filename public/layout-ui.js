@@ -5,7 +5,7 @@
 
 S.arrange = null; // 'today' | 'board'
 
-const TODAY_LABELS = { todo: 'Zu tun', printers: 'Drucker#pl', next: 'Als Nächstes', filament: 'Filament', dues: 'Termine diese Woche', week: 'Letzte 7 Tage' };
+const TODAY_LABELS = { todo: 'Zu tun', printers: 'Drucker#pl', next: 'Als Nächstes', plan: 'Belegung', filament: 'Filament', dues: 'Termine diese Woche', week: 'Letzte 7 Tage' };
 
 function layoutLocal() {
   try {
@@ -65,18 +65,19 @@ function todayGridHTML(cards) {
       .replace('<section class="td-card', `<section data-lk="${k}" ${arr ? 'draggable="true"' : ''} class="td-card${arr ? ' arr' : ''}${hidden.has(k) ? ' is-hidden' : ''}`)
       .replace('<h3>', `<h3>${tools}`);
   };
-  // Belegung braucht die ganze Breite: eigene Reihe, oben wenn vorn einsortiert, sonst nach der ersten Reihe
-  const planAt = keys.indexOf('plan');
-  const flat = keys.filter((k) => k !== 'plan');
-  const planRow = planAt >= 0 ? `<div class="td-row2 n1" data-lgroup="today">${html('plan', planAt)}</div>` : '';
+  // Drucker und Belegung brauchen die ganze Breite: eigene Reihen, vorn einsortiert oben, sonst nach der ersten Reihe
+  const wide = ['printers', 'plan'];
+  const flat = keys.filter((k) => !wide.includes(k));
+  const first = flat.length ? keys.indexOf(flat[0]) : keys.length;
+  const wideRows = (top) => keys.filter((k) => wide.includes(k) && (keys.indexOf(k) < first) === top).map((k) => `<div class="td-row2 n1" data-lgroup="today">${html(k, keys.indexOf(k))}</div>`).join('');
   const row1 = flat.slice(0, 2);
   const rest = flat.slice(2);
   const rows = [];
   for (let i = 0; i < rest.length; i += 3) rows.push(rest.slice(i, i + 3));
   // vier Kästen übrig: zwei Reihen à zwei sehen ruhiger aus als drei + einer
   if (rest.length === 4) rows.splice(0, rows.length, rest.slice(0, 2), rest.slice(2));
-  return `${planAt === 0 ? planRow : ''}${row1.length ? `<div class="td-row1 ${row1.length === 1 ? 'one' : ''}" data-lgroup="today">${row1.map((k) => html(k, keys.indexOf(k))).join('')}</div>` : ''}
-    ${planAt > 0 ? planRow : ''}${rows.map((r) => `<div class="td-row2 n${r.length}" data-lgroup="today">${r.map((k) => html(k, keys.indexOf(k))).join('')}</div>`).join('')}`;
+  return `${wideRows(true)}${row1.length ? `<div class="td-row1 ${row1.length === 1 ? 'one' : ''}" data-lgroup="today">${row1.map((k) => html(k, keys.indexOf(k))).join('')}</div>` : ''}
+    ${wideRows(false)}${rows.map((r) => `<div class="td-row2 n${r.length}" data-lgroup="today">${r.map((k) => html(k, keys.indexOf(k))).join('')}</div>`).join('')}`;
 }
 
 /** Drucker: gespeicherte Reihenfolge anwenden */
