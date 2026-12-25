@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.0
+- **PrintDock as a phone app**: bottom bar (Today, Printers, Orders, Business, More), a printer page with preview or camera, and large touch targets. Works on iPhone and Android, also inside Home Assistant. Nothing changes on the computer
+- **Start print** on the phone: pick a file, check printer and filament, confirm the plate, go. If the printer is busy, the print joins the queue
+- **Install on the Home Screen** (needs your own https address, see docs/remote-access.md)
+- **Notifications straight to the phone** without an extra app: fault, finished, new order, spool running low, maintenance – chosen per device under *More*. End-to-end encrypted, no Firebase
+- **Scan spool labels** with the camera (QR code), on iPhone too; without https by taking a photo
+- Login stays valid as long as the app is used at least every 30 days
+
 ## 0.38.0
 - **PrintDock Station with touch display** (ES3C40P, firmware 0.4.0): place a spool and see what is left, load it, write tags, create a new spool or copy an existing one – all on the display. It follows the accent colour set in PrintDock
 - Blank tags are written right after creating or choosing a spool; tags that already carry data are only linked, never overwritten

@@ -151,6 +151,18 @@ try {
       };
     });
     ok('Station: koppeln und Tag melden');
+
+    // App am Handy: Dateien da, Meldungen nur an echte Push-Dienste
+    for (const f of ['manifest.webmanifest', 'sw.js', 'icons/apple-touch-icon.png', 'icons/icon-512.png', 'vendor/jsqr.js']) {
+      const r = await fetch(`${base}/${f}`);
+      if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
+    }
+    const reg = (endpoint) => fetch(`${base}/api/push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: { endpoint, keys: { p256dh: require('crypto').createECDH('prime256v1').generateKeys('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') } } }) });
+    if ((await reg('http://192.168.1.1/x')).status !== 400) throw new Error('Push an eine Adresse im Heimnetz wurde angenommen');
+    const dev = await (await reg('https://web.push.apple.com/test')).json();
+    if (!dev.id || !dev.topics?.includes('done')) throw new Error('Push-Anmeldung fehlgeschlagen');
+    await fetch(`${base}/api/push/${dev.id}`, { method: 'DELETE' });
+    ok('App am Handy: Dateien und Push-Anmeldung');
     const auth = await req('/api/app', { method: 'PUT', body: JSON.stringify({ auth: { enabled: true, user: 'admin', password: 'test1234' } }) });
     const locked = await req('/api/printers');
     if (auth.status !== 200 || locked.status !== 401) fail(`Login-Schutz greift nicht (HTTP ${locked.status})`); else ok('Login-Schutz greift');

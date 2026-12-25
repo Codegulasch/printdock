@@ -375,10 +375,13 @@ class Notifier {
     this.lastSent.set(key, Date.now());
 
     const channels = this.getChannels().filter((c) => c.enabled !== false && (c.events || []).includes(event));
-    if (!channels.length) return;
-    console.log(`[${printer.name}] Ereignis "${event}" → ${channels.length} Kanal/Kanäle`);
+    const webpush = require('./lib/webpush');
+    const devices = webpush.devicesFor(event, app);
+    if (!channels.length && !devices.length) return;
+    console.log(`[${printer.name}] Ereignis "${event}" → ${channels.length} Kanal/Kanäle, ${devices.length} Gerät(e)`);
 
     const msg = buildMessage(event, printer, status, entry);
+    if (devices.length) webpush.send(devices, msg);
     const wantsImage = channels.some((c) => c.attachImage && CHANNELS[c.type]?.image);
     const image = wantsImage && status?.camera && !['maintenance', 'filamentLow', 'humidity', 'dryingDone', 'update', 'portalRequest', 'portalAnswer', 'portalShop', 'salesOrder'].includes(event) ? await this.getSnapshot(printer.id) : null;
     await Promise.allSettled(channels.map((c) => this.sendTo(c, msg, c.attachImage ? image : null)));

@@ -1,9 +1,16 @@
 {
+  "id": "./",
   "name": "PrintDock",
   "short_name": "PrintDock",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#e6e9ed",
-  "theme_color": "#3F5BD8",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#ECEEEB",
+  "theme_color": "#245F34",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

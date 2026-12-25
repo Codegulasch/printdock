@@ -84,6 +84,25 @@ Notes:
 
 As an add-on, PrintDock appears in the Home Assistant sidebar. If your Home Assistant is reachable from outside (Nabu Casa or your own setup), PrintDock is too – with the Home Assistant login.
 
+## PrintDock as an app on your phone
+
+The phone view works everywhere, including the Home Assistant app. For the Home Screen icon and for notifications PrintDock needs its **own https address** (Cloudflare Tunnel, or Tailscale with HTTPS). The Home Assistant sidebar is not enough.
+
+**Own address when Home Assistant already uses Cloudflare**
+- *Tunnel managed in the Cloudflare dashboard:* add a second entry to the existing tunnel under *Public Hostname*, e.g. `printdock.example.com`, service **HTTP**, URL **`<PrintDock IP>:3080`**.
+- *"Cloudflared" add-on with its own configuration:* add to `additional_hosts`:
+  ```yaml
+  - hostname: printdock.example.com
+    service: http://<PrintDock IP>:3080
+  ```
+- **Turn on login protection** in PrintDock first. Otherwise the address is open to everyone.
+
+**Install**
+- iPhone: open the address in Safari → *Share* → *Add to Home Screen*, then open PrintDock from there.
+- Android: open the address in Chrome → *More* → *Install*.
+
+**Notifications:** in the app under *More* → *Turn on notifications*. Each phone chooses what it wants to know. On iPhone this only works in the installed app (iOS 16.4 or later).
+
 ## Customer links for customers outside your network
 
 Status pages for customers run on your own **status server** on the internet – set it up under *Settings → Remote access → Customer links*, guide in [relay/README.md](../relay/README.md).

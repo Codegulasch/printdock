@@ -51,6 +51,7 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 - **Feuchte**: Überwachung von AMS/ACE, Home-Assistant-Sensoren und Stationen; **Feuchte-Check vor dem Start** („erst trocknen, dann automatisch starten“); **Trocknen per Knopf**
 - **WLED-Statuslicht** (Modul): ein LED-Streifen je Drucker zeigt frei (grün), druckt (blau mit Fortschrittsbalken), wartet (gelb) und Störung (rot), blinkt am Druckende kurz
 - **PrintDock Station** (ESP32 mit NFC, Waage, Feuchtesensor – zum Selberbauen, Gehäuse noch in Arbeit) als **Arbeitsplatz**: Spule auflegen → erkannt, gewogen, mit Knopf direkt ins freie Fach; neue Tags anlegen oder zuordnen, Verlauf, Hinweis von überall und **Inventur**
+- **App am Handy** (iPhone und Android): auf den Home-Bildschirm legen, Drucke starten, Spulen scannen, Meldungen direkt aufs Handy. Siehe [Fernzugriff](docs/remote-access.de.md#printdock-als-app-am-handy)
 - **RFID/NFC-Tags mit dem Handy** lesen und beschreiben (Chrome auf Android); Spulen-Etiketten mit QR-Code
 - **Spoolman** optional – Bestand übernehmen und Verbrauch zurückmelden
 

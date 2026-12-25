@@ -51,6 +51,7 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 - **Humidity**: monitoring of AMS/ACE, Home Assistant sensors and stations; **humidity check before starting** ("dry first, then start automatically"); **drying at the push of a button**
 - **WLED status light** (module): a LED strip per printer shows idle (green), printing (blue with progress bar), waiting (yellow) and fault (red), blinks briefly when a print finishes
 - **PrintDock Station** (ESP32 with NFC, scale, humidity sensor – DIY, printable case still in the works) as a **workbench**: place a spool → recognised, weighed, loaded into a free slot with one button; create or assign new tags, history, notice from anywhere and **stocktake**
+- **Phone app** (iPhone and Android): add it to the Home Screen, start prints, scan spools, get notifications directly. See [remote access](docs/remote-access.md#printdock-as-an-app-on-your-phone)
 - **Read and write RFID/NFC tags with the phone** (Chrome on Android); spool labels with QR code
 - **Spoolman** optional – import inventory and report usage back
 

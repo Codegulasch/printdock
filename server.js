@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { drivers, byId } = require('./drivers');
 const { CameraManager, serveSnapshot, serveMjpeg, ffmpegPath, ffmpegAvailable } = require('./camera');
-const { Notifier, CHANNELS, EVENTS, detectEvents } = require('./notify');
+const { Notifier, CHANNELS, EVENTS, detectEvents, buildMessage } = require('./notify');
 const files = require('./lib/files');
 const slicer = require('./lib/slicer');
 const { Production } = require('./lib/production');
@@ -793,6 +793,7 @@ const OPERATOR_WRITES = [
   /^spools\/[^/]+\/(weigh|book|dried)$/, /^filament\/(assign|from-slot|ignore|disarm|dry)$/,
   /^reslice\/jobs(\/[^/]+(\/retry)?)?$/, /^reslice\/dismiss$/,
   /^rfid(\/.*)?$/, /^stations\/[^/]+\/(weigh|tare|identify|write)$/,
+  /^push(\/[a-f0-9]{64}(\/test)?)?$/,
   /^filament\/shop\/order(\/[^/]+\/arrived)?$/,
   /^sales\/orders\/[^/]+\/(ship|seen|production|stock|label|hold|box)$/, /^sales\/seen$/, /^sales\/boxes\/(plan|cut)$/, /^sales\/stock\/(adjust|restock)$/,
 ];
@@ -845,6 +846,7 @@ async function handleApi(req, res, url) {
   const [, resource, id, action] = parts;
 
   // ---- App-Einstellungen und Login (ohne Anmeldung erreichbar)
+  if (resource === 'app' && !id && req.method === 'GET') app.renew(req, res);
   if (resource === 'app' && !id && req.method === 'GET') return sendJson(res, 200, { ...app.publicSettings(req), directUrl: ha.directUrl, statusBase: relay?.linkBase() || null, update: updateAvailable() });
   if (resource === 'login' && req.method === 'POST') {
     const lb = await readBody(req);
@@ -867,7 +869,7 @@ async function handleApi(req, res, url) {
     const adminGet = /^(backup|autobackup|storage|remote|relay|portal|users|audit|printers\/[^/]+\/diagnostics|update|sales\/invoices|sales\/customers)/.test(sub);
     if ((req.method === 'GET' && adminGet) || (req.method !== 'GET' && !OPERATOR_WRITES.some((re) => re.test(sub)))) throw httpError(403, 'Nur für Admins – als Bediener nicht erlaubt');
   }
-  if (req.method !== 'GET') {
+  if (req.method !== 'GET' && resource !== 'push') { // Geräte frischen ihre Anmeldung bei jedem Start auf
     audit.log({ user: me.name || (me.kind === 'local' ? 'Heimnetz' : me.kind === 'open' ? null : me.kind), role: me.role, method: req.method, path: sub });
   }
 
@@ -1421,6 +1423,24 @@ async function handleApi(req, res, url) {
     });
   }
 
+  // ---- Meldungen direkt an dieses Handy bzw. diesen Browser (Web Push). Jedes Gerät verwaltet nur sich selbst.
+  if (resource === 'push') {
+    const webpush = require('./lib/webpush');
+    if (!id && req.method === 'GET') return sendJson(res, 200, webpush.publicInfo());
+    if (!id && req.method === 'POST') return sendJson(res, 200, webpush.register(await readBody(req), me));
+    if (id && !action && req.method === 'GET') return sendJson(res, 200, webpush.view(id));
+    if (id && !action && req.method === 'PUT') return sendJson(res, 200, webpush.update(id, await readBody(req)));
+    if (id && !action && req.method === 'DELETE') return sendJson(res, 200, webpush.remove(id));
+    if (id && action === 'test' && req.method === 'POST') {
+      try {
+        await webpush.test(id, buildMessage('test', null, null));
+      } catch (err) {
+        throw err.status ? err : httpError(502, `Senden fehlgeschlagen: ${err.message}`);
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+  }
+
   if (resource === 'notifications') {
     if (!id && req.method === 'GET') return sendJson(res, 200, channels.map(publicChannel));
     if (!id && req.method === 'POST') {
@@ -1660,7 +1680,9 @@ async function handleApi(req, res, url) {
     }
     if (id === 'mapping' && req.method === 'GET') {
       const cfg = printerConfigs.find((p) => p.id === url.searchParams.get('printerId'));
-      const item = production.getItem(url.searchParams.get('queueId'));
+      // queueId = Eintrag der Warteschlange; fileId = Datei, die noch nicht eingereiht ist (Schnellstart am Handy)
+      const fid = url.searchParams.get('fileId');
+      const item = fid ? (files.get(fid) ? { id: null, fileId: fid, options: {} } : null) : production.getItem(url.searchParams.get('queueId'));
       if (!cfg || !item) throw httpError(404, 'Drucker oder Eintrag nicht gefunden');
       const map = filament.mappingFor(cfg, files.get(item.fileId), item.options);
       // Reservierungen anderer offener Drucke auf den Spulen dieses Druckers (Warnung im Startdialog)
