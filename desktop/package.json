@@ -1,7 +1,7 @@
 {
   "name": "printdock-desktop",
   "productName": "PrintDock",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "description": "PrintDock als Programm für Windows, macOS und Linux",
   "main": "main.js",
   "author": "Codegulasch",

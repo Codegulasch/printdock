@@ -68,7 +68,7 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 ### Home Assistant
 
 - Switch printers via **smart plugs**, **auto-off** after cool-down, **electricity per print**
-- Every printer as an **MQTT device**, two **dashboard cards**, **automation blueprints**
+- Every printer as an **MQTT device** with a picture of the **real model** from the tool paths, two **dashboard cards**, **automation blueprints**
 - **Emergency stop**: smoke detector or temperature sensor switches the printers off
 - Runs as an **add-on** with sidebar entry, automatic connection and inclusion in HA backups
 

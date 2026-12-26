@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0
+- **The real model in Home Assistant**: each printer gets an image entity *Model* showing the part being printed, drawn from the tool paths in the G-code (outer walls, thinned out). Dashboards such as Hauslicht use it to let the part grow layer by layer
+- Works for files stored in PrintDock, including prints started elsewhere under the same file name. If the paths cannot be read, the slicer preview is used instead
+
 ## 0.39.0
 - **PrintDock as a phone app**: bottom bar (Today, Printers, Orders, Business, More), a printer page with preview or camera, and large touch targets. Works on iPhone and Android, also inside Home Assistant. Nothing changes on the computer
 - **Start print** on the phone: pick a file, check printer and filament, confirm the plate, go. If the printer is busy, the print joins the queue

@@ -68,7 +68,7 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 ### Home Assistant
 
 - Drucker über **Steckdosen** ein- und ausschalten, **Auto-Aus** nach dem Abkühlen, **Stromverbrauch je Druck**
-- Alle Drucker als **MQTT-Geräte**, zwei **Dashboard-Karten**, **Automations-Vorlagen**
+- Alle Drucker als **MQTT-Geräte** mit Bild des **echten Modells** aus den Druckbahnen, zwei **Dashboard-Karten**, **Automations-Vorlagen**
 - **Notaus**: Rauchmelder oder Temperatursensor schaltet die Drucker ab
 - Betrieb als **Add-on** mit Seitenleiste, automatischer Verbindung und Sicherung in den HA-Backups
 
