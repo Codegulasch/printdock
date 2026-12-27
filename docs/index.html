@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de" data-akzent="lauch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintDock: eine Werkstatt, drei Teile</title>
+<meta name="description" content="PrintDock verwaltet alle 3D-Drucker, PrintDock Screen sitzt am Snapmaker U1, die PrintDock Station erkennt und wiegt Spulen. Lokal, ohne Cloud.">
+<meta property="og:title" content="PrintDock: eine Werkstatt, drei Teile">
+<meta property="og:description" content="Drucker, Display und Spulenwaage, die zusammenarbeiten. Lokal, ohne Cloud.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://codegulasch.github.io/printdock/screenshots/board.png">
+<link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Archivo; src: url(bilder/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --grund:#ECEEEB; --flaeche:#FFF; --linie:#D5D8D3; --spur:#DDE0DB; --tinte:#211A16; --matt:#565B55; --gut:#2F7D45; --warnung:#8A5A00; --stoerung:#B3263E; --akzent:#2F7D45; color-scheme:light; }
+[data-akzent=stahlblau] { --akzent:#3D5A80; } [data-akzent=paprika] { --akzent:#B5301C; } [data-akzent=petrol] { --akzent:#0E7490; } [data-akzent=violett] { --akzent:#7C3AED; }
+* { box-sizing:border-box; } html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body { margin:0; font:420 18px/1.55 Archivo, system-ui, sans-serif; color:var(--tinte); background:var(--grund); overflow-x:hidden; }
+h1,h2,h3,p,ul,ol { margin:0; } a { color:inherit; } :focus-visible { outline:2px solid var(--akzent); outline-offset:3px; }
+h1 { font-size:clamp(40px,6.4vw,74px); line-height:1.04; font-weight:650; letter-spacing:-.035em; } h2 { font-size:clamp(30px,3.8vw,44px); line-height:1.1; font-weight:650; letter-spacing:-.025em; } h3 { font-size:20px; font-weight:650; line-height:1.3; }
+.breite { width:min(1160px,100% - 40px); margin:0 auto; } .matt { color:var(--matt); }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 26px; padding:20px 0; font-size:16px; font-weight:650; } header a { text-decoration:none; }
+.marke { display:flex; align-items:center; gap:10px; margin-right:auto; font-size:20px; } .marke img { width:32px; height:32px; } .beta { padding:1px 8px; border-radius:8px; background:var(--flaeche); color:var(--matt); font-size:13px; }
+nav { display:flex; gap:24px; }
+.kopf { display:grid; justify-items:start; gap:20px; padding:40px 0 36px; } .kopf p { max-width:36em; font-size:20px; }
+.knoepfe { display:flex; flex-wrap:wrap; gap:12px; } .knopf { display:inline-flex; align-items:center; min-height:50px; padding:0 24px; border-radius:8px; background:var(--akzent); color:#fff; font-weight:650; text-decoration:none; } .knopf.leer { background:var(--flaeche); color:var(--tinte); }
+.kasten { background:var(--flaeche); border-radius:8px; }
+/* Ablauf */
+.buehne { display:grid; grid-template-columns:1fr 64px 1fr 64px 1fr; align-items:stretch; }
+.ort { display:flex; flex-direction:column; gap:10px; padding:18px; min-width:0; border:2px solid transparent; transition:border-color .3s; }
+.ort.an { border-color:var(--akzent); } .ort h3 { display:flex; justify-content:space-between; gap:8px; } .ort h3 small { font-size:14px; font-weight:420; color:var(--matt); align-self:center; }
+.ort > svg { display:block; width:100%; height:auto; aspect-ratio:400/380; margin:auto 0; }
+.leitung { position:relative; align-self:center; height:4px; background:var(--spur); } .leitung i { position:absolute; top:-5px; left:0; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--akzent); opacity:0; }
+.schritte { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:12px; padding:0; list-style:none; } .schritte li { display:flex; }
+.schritte button { position:relative; overflow:hidden; display:block; width:100%; padding:14px 14px 18px; border:0; border-radius:8px; background:var(--flaeche); color:var(--matt); font:inherit; font-size:15px; line-height:1.4; text-align:left; cursor:pointer; }
+.schritte b { display:block; color:var(--tinte); font-weight:650; font-size:16px; } .schritte button::after { content:""; position:absolute; left:0; bottom:0; height:4px; width:var(--p,0%); background:var(--akzent); }
+.steuer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; font-size:15px; }
+.steuer button { min-height:42px; padding:0 16px; border:0; border-radius:8px; background:var(--flaeche); color:var(--tinte); font:650 15px Archivo,sans-serif; cursor:pointer; }
+.farben { display:flex; align-items:center; gap:8px; } .farben button { width:42px; padding:0; } .farben button::before { content:""; display:block; width:20px; height:20px; margin:0 auto; border-radius:50%; background:var(--f); } .farben button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--akzent); }
+/* Abschnitte */
+section { padding-top:96px; } .einleitung { display:grid; gap:14px; max-width:42em; margin-bottom:36px; }
+.paar { display:grid; grid-template-columns:1fr 1fr; gap:36px 56px; align-items:center; } .paar + .paar { margin-top:72px; }
+.text { display:grid; gap:14px; } .punkte { list-style:none; padding:0; } .punkte li { padding:11px 0; border-top:1px solid var(--linie); } .punkte li:last-child { border-bottom:1px solid var(--linie); }
+.bild { display:block; width:100%; height:auto; border-radius:8px; } .rahmen { padding:12px; border-radius:14px; background:#1D1F1D; } .rahmen img { display:block; width:100%; height:auto; border-radius:4px; }
+.reihe { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; } .reihe > div { display:flex; flex-direction:column; gap:6px; padding:18px; }
+.reihe svg { display:block; width:100%; height:auto; aspect-ratio:400/380; } .reihe p { font-size:15px; color:var(--matt); }
+.zustand { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:650; } .zustand svg { width:14px; height:14px; aspect-ratio:1; flex:none; }
+.drei { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } .drei > div { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:26px; } .drei ol { padding-left:1.2em; display:grid; gap:8px; font-size:16px; } .drei .knopf { margin-top:auto; }
+code { font:15px ui-monospace,Menlo,monospace; overflow-wrap:anywhere; }
+details { padding:0 22px; margin-bottom:8px; } summary { padding:18px 0; font-weight:650; cursor:pointer; } details p { padding-bottom:18px; max-width:46em; color:var(--matt); }
+footer { margin-top:96px; padding:28px 0 44px; border-top:1px solid var(--linie); font-size:16px; color:var(--matt); } footer .breite { display:flex; flex-wrap:wrap; gap:8px 26px; } footer span { margin-right:auto; }
+@media (max-width:980px) { .buehne { grid-template-columns:1fr; } .leitung { justify-self:center; width:4px; height:40px; } .leitung i { left:2px; top:0; margin-top:-7px; } .ort > svg { max-width:440px; margin:auto; } .schritte { grid-template-columns:1fr; } .paar,.drei { grid-template-columns:1fr; } .reihe { grid-template-columns:1fr 1fr; } }
+@media (max-width:640px) { nav { display:none; } section { padding-top:72px; } }
+@media (max-width:460px) { .reihe { grid-template-columns:1fr; } }
+/* Bühne oben in der Akzentfarbe, wie die Kopfzeile der Geräte */
+.band { --tief:color-mix(in srgb, var(--akzent) 62%, #08130c); padding-bottom:56px; color:#fff; background:radial-gradient(900px 500px at 85% -5%, color-mix(in srgb, var(--akzent) 80%, #fff) 0, transparent 70%), var(--tief); transition:background-color .4s; }
+.band .beta { background:rgba(255,255,255,.16); color:#fff; } .band .kopf p { color:rgba(255,255,255,.86); }
+.band .knopf { background:#fff; color:var(--tief); } .band .knopf.leer { background:rgba(255,255,255,.14); color:#fff; }
+.band .kasten, .band .schritte button { color:var(--tinte); box-shadow:0 18px 40px rgba(0,0,0,.22); }
+.band .schritte button { color:var(--matt); } .band .steuer .matt { color:rgba(255,255,255,.75); }
+.band .ort { transition:transform .35s, box-shadow .35s; } .band .ort.an { border-color:transparent; transform:translateY(-8px); box-shadow:0 0 0 3px #fff, 0 26px 50px rgba(0,0,0,.3); }
+.band .leitung { background:rgba(255,255,255,.25); } .band .leitung i { background:#fff; box-shadow:0 0 0 6px rgba(255,255,255,.22); }
+.band :focus-visible { outline-color:#fff; }
+.knopf, .drei > div, .reihe > div { transition:transform .25s, box-shadow .25s; } .knopf:hover { transform:translateY(-2px); }
+.reihe > div:hover, .drei > div:hover { transform:translateY(-5px); box-shadow:0 16px 34px rgba(20,30,22,.14); }
+/* Demo */
+.reiter { display:flex; flex-wrap:wrap; gap:8px; } .reiter button, .wahl button { border:0; font:650 15px Archivo,sans-serif; cursor:pointer; color:var(--tinte); }
+.reiter button { min-height:52px; padding:0 26px; border-radius:8px; background:var(--flaeche); font-size:17px; } .reiter button[aria-selected=true] { background:var(--akzent); color:#fff; }
+.wahl { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 26px; } .wahl button { min-height:40px; padding:0 14px; border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px var(--linie); font-weight:450; } .wahl button[aria-pressed=true] { background:var(--tinte); color:var(--grund); box-shadow:none; }
+.geraet { position:relative; margin:0 auto; box-shadow:0 34px 70px rgba(14,24,17,.28); }
+.geraet .glas { position:relative; overflow:hidden; } .geraet img { display:block; width:100%; height:100%; object-fit:contain; } .geraet img.neu { animation:ein .35s ease-out; } @keyframes ein { from { opacity:0; transform:scale(1.012); } }
+.geraet.d { max-width:980px; border-radius:14px; background:#2A2D2B; padding:34px 10px 10px; } .geraet.d::before { content:""; position:absolute; top:13px; left:16px; width:9px; height:9px; border-radius:50%; background:#6B706C; box-shadow:16px 0 #6B706C, 32px 0 #6B706C; } .geraet.d .glas { aspect-ratio:1440/900; border-radius:6px; }
+.geraet.s { max-width:760px; padding:26px 26px 46px; border-radius:30px; background:linear-gradient(160deg,#3A3D3B,#161817 55%); } .geraet.s .glas { aspect-ratio:480/320; border-radius:6px; } .geraet.s::after { content:"PrintDock Screen"; position:absolute; left:0; right:0; bottom:13px; text-align:center; font-size:13px; font-weight:650; color:#8C928D; }
+.geraet.t { max-width:640px; padding:22px 22px 40px; border-radius:20px; background:linear-gradient(160deg,#FBFBF8,#CFD0CA); } .geraet.t .glas { aspect-ratio:480/320; border-radius:4px; box-shadow:0 0 0 7px #1D1F1D; } .geraet.t::after { content:""; position:absolute; left:40%; right:40%; bottom:13px; height:6px; border-radius:3px; background:#2E6C82; }
+.geraet.h { max-width:620px; box-shadow:none; } .geraet.h .glas { aspect-ratio:840/882; }
+.tipp { position:absolute; border:0; padding:0; border-radius:7px; background:transparent; cursor:pointer; } .tipp:hover, .tipp:focus-visible { background:rgba(255,255,255,.22); box-shadow:0 0 0 3px var(--akzent); outline:0; } .tipp.zeig { animation:zeig 1.1s ease-out; } @keyframes zeig { 30% { box-shadow:0 0 0 3px var(--akzent), 0 0 0 9px color-mix(in srgb, var(--akzent) 30%, transparent); } }
+.unterschrift { display:grid; justify-items:center; gap:4px; min-height:88px; margin-top:20px; text-align:center; } .unterschrift p:last-child { font-size:15px; color:var(--matt); }
+.js .auf { opacity:0; transform:translateY(28px); transition:opacity .7s, transform .7s; } .js .auf.da { opacity:1; transform:none; }
+@media (prefers-color-scheme:dark) { :root { --grund:#141715; --flaeche:#202422; --linie:#353B37; --spur:#343A36; --tinte:#EDEFEA; --matt:#A7ADA5; --gut:#7AC68F; --warnung:#E0A93C; --stoerung:#F08091; color-scheme:dark; } .band { --tief:color-mix(in srgb, var(--akzent) 36%, #0b0f0c); } .band .knopf { background:#fff; color:#15201a; } .band .knopf.leer { color:#fff; background:rgba(255,255,255,.14); } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .js .auf { opacity:1; transform:none; transition:none; } .geraet img.neu, .tipp.zeig { animation:none; } .band .ort { transition:none; } }
+@media (max-width:640px) { .reiter { gap:6px; flex-wrap:nowrap; } .reiter button { flex:1; padding:0; font-size:15px; } .wahl { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; } .wahl button { flex:none; } .geraet.s { padding:12px 12px 30px; border-radius:18px; } .geraet.s::after { bottom:7px; font-size:11px; } .geraet.t { padding:12px 12px 24px; } .geraet.t::after { bottom:8px; height:4px; } .geraet.d { padding:24px 5px 5px; } .geraet.d::before { top:8px; } }
+</style>
+</head>
+<body>
+<div class="band">
+<div class="breite">
+  <header><a class="marke" href="#"><img src="bilder/icon.svg" alt="">PrintDock <span class="beta">Beta</span></a><nav><a href="#demo">Demo</a><a href="#printdock">PrintDock</a><a href="#screen">Screen</a><a href="#station">Station</a><a href="#installation">Installation</a></nav><a href="https://github.com/Codegulasch/printdock">GitHub</a></header>
+  <div class="kopf"><h1>Eine Werkstatt.<br>Drei Teile.</h1><p>PrintDock kennt deine Drucker, Aufträge und Spulen. Der Screen sitzt am Snapmaker U1. Die Station erkennt und wiegt jede Spule. Alles läuft bei dir im Haus, ohne Cloud.</p>
+    <div class="knoepfe"><a class="knopf" href="#ablauf">So arbeiten sie zusammen</a><a class="knopf leer" href="#installation">Installieren</a></div></div>
+</div>
+
+<div class="breite" id="ablauf">
+  <div class="buehne">
+    <div class="ort kasten" id="o-station"><h3>Station <small>auf der Werkbank</small></h3><svg id="v-station" viewBox="-20 -10 765 946" role="img" aria-label="PrintDock Station: Spule in der Mulde, davor das Touch-Display"></svg></div>
+    <div class="leitung" id="l1" aria-hidden="true"><i></i></div>
+    <div class="ort kasten" id="o-dock"><h3>PrintDock <small>die Zentrale</small></h3><svg id="v-dock" viewBox="0 0 400 380" role="img" aria-label="PrintDock mit Druckern, Spule und Warteschlange"></svg></div>
+    <div class="leitung" id="l2" aria-hidden="true"><i></i></div>
+    <div class="ort kasten" id="o-drucker"><h3>U1 mit Screen <small>am Drucker</small></h3><svg id="v-drucker" viewBox="0 0 400 380" role="img" aria-label="3D-Drucker mit vier Köpfen und PrintDock Screen"></svg></div>
+  </div>
+  <ol class="schritte" id="schritte">
+    <li><button type="button"><b>1. Auflegen</b>Die Station liest den Tag und wiegt. PrintDock bucht den Rest.</button></li>
+    <li><button type="button"><b>2. Einlegen</b>Spule in den Drucker: PrintDock ordnet sie dem Platz zu.</button></li>
+    <li><button type="button"><b>3. Einplanen</b>Der Auftrag wartet in PrintDock und erscheint am Screen.</button></li>
+    <li><button type="button"><b>4. Drucken</b>Am Drucker starten. PrintDock sieht den Fortschritt.</button></li>
+    <li><button type="button"><b>5. Abnehmen</b>Platte frei melden. Der Verbrauch geht von der Spule ab.</button></li>
+  </ol>
+  <div class="steuer"><button type="button" id="halt">Anhalten</button><span class="matt">Gezeichnete Darstellung mit Beispieldaten</span><div class="farben" id="farben" role="group" aria-label="Akzentfarbe"></div></div>
+</div>
+</div>
+
+<main class="breite">
+<section id="demo" class="auf">
+  <div class="einleitung"><h2>Alle Ansichten zum Durchtippen</h2><p class="matt">Am Screen und an der Station kannst du die Knöpfe im Bild antippen, wie am Gerät. Es sind Aufnahmen aus Demo und Simulator.</p></div>
+  <div class="reiter" id="reiter" role="tablist" aria-label="Gerät"></div>
+  <div class="wahl" id="wahl" role="group" aria-label="Ansicht"></div>
+  <div class="geraet d" id="geraet"><div class="glas" id="glas"><img id="ansicht" src="bilder/v/d-today.webp" alt=""></div></div>
+  <div class="unterschrift" aria-live="polite"><h3 id="titel"></h3><p id="satz"></p></div>
+</section>
+
+<section id="printdock" class="auf">
+  <div class="einleitung"><h2>PrintDock: ein Dashboard für jeden Drucker</h2><p class="matt">Egal welche Marke. Die Form neben dem Namen zeigt den Zustand, auch ohne Farbe.</p></div>
+  <div class="reihe" id="flotte"></div>
+  <div class="paar" style="margin-top:56px"><div class="text"><h3>Vom Auftrag bis zum fertigen Teil</h3><ul class="punkte"><li>Aufträge, Warteschlange und automatische Druckerwahl nach Profil und eingelegtem Filament</li><li>Spulenlager mit Abzug nach jedem Druck, Einkaufsliste und Feuchte</li><li>Kamera, Meldungen aufs Handy, Archiv und Kosten</li><li>Status-Link für Kunden, ohne Kosten und ohne Anmeldung</li></ul></div>
+    <img class="bild" src="bilder/pd-live.webp" width="960" height="600" loading="lazy" alt="PrintDock in Bewegung: Heute, Drucker, Spulen, Teile"></div>
+</section>
+
+<section id="screen" class="auf">
+  <div class="einleitung"><h2>PrintDock Screen: die Oberfläche am U1</h2><p class="matt">Ersetzt die Anzeige des Snapmaker U1, ohne die Firmware zu ändern. Grundfunktionen laufen auch ohne PrintDock.</p></div>
+  <div class="paar"><div class="rahmen"><img src="bilder/screen-live.webp" width="480" height="320" loading="lazy" alt="PrintDock Screen in Bewegung"></div>
+    <div class="text"><ul class="punkte"><li>Das Teil wächst in 3D mit, alle vier Köpfe zeigen ihre Spule</li><li>Nächste Aufträge aus PrintDock mit Startknopf</li><li>Bebilderte Helfer für Spulenwechsel, Düse, Bettschrauben und Einmessen</li><li>Endless Print schiebt fertige Teile vom Bett und startet den nächsten Druck. Die Tür bleibt offen, den ersten Lauf beobachten.</li></ul></div></div>
+</section>
+
+<section id="station" class="auf">
+  <div class="einleitung"><h2>PrintDock Station: Spule rein, fertig</h2><p class="matt">Die Spule steht in der Mulde auf der Waage, der NFC-Leser sitzt im Turm dahinter. Vorn zeigt ein 4-Zoll-Touch-Display, was passiert.</p></div>
+  <div class="paar"><img class="bild" src="bilder/station-explosion.webp" width="890" height="903" loading="lazy" alt="Gehäuse zerlegt: Spulenmulde, Display, Front, Turm, Rückwand, Wägezelle und Bodenplatte">
+    <div class="text"><h3>Das Gehäuse zum Drucken</h3><ul class="punkte"><li>Fünf Druckteile für stehende 1-kg-Spulen, ohne Stützen</li><li>131 × 207 mm, Display um 27,5° geneigt</li><li>Stückliste, Verdrahtung und Bauanleitung liegen bei</li></ul><p class="matt">Noch nicht probegedruckt. Drucke zuerst nur die Front und setz das Display ein.</p><p><a class="knopf" href="https://github.com/Codegulasch/printdock-station/tree/main/hardware/station-2">Zum Gehäuse</a></p></div></div>
+  <div class="paar"><div class="text"><h3>Bedienen direkt am Gerät</h3><p>Rest sehen, einlegen, Tags beschreiben, Spulen anlegen oder kopieren, im selben Design wie PrintDock. Das Display braucht PrintDock 0.38.0 oder neuer.</p><p class="matt">Wer lieber klein baut: Boards mit OLED funktionieren weiter, für sie gibt es noch kein Gehäuse.</p></div>
+    <div class="rahmen"><img src="bilder/station-live.webp" width="480" height="320" loading="lazy" alt="Touch-Oberfläche der Station im Simulator"></div></div>
+</section>
+
+<section id="installation" class="auf">
+  <div class="einleitung"><h2>Installation</h2><p class="matt">Fang mit PrintDock an. Screen und Station koppelst du danach.</p></div>
+  <div class="drei">
+    <div class="kasten"><h3>1. PrintDock</h3><ol><li>Als Add-on in Home Assistant, mit Docker, als Dienst auf dem Pi oder als App für Windows, macOS und Linux.</li><li>Drucker hinzufügen.</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock#installation">Anleitung</a></div>
+    <div class="kasten"><h3>2. Screen</h3><ol><li>Auf dem Snapmaker U1 installieren.</li><li>In PrintDock den Drucker bearbeiten und „PrintDock Screen koppeln“ wählen.</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock-screen#readme">Anleitung</a></div>
+    <div class="kasten"><h3>3. Station</h3><ol><li>Aufbauen und über den Browser flashen.</li><li>WLAN und PrintDock-Adresse eintragen.</li><li>Den sechsstelligen Code in PrintDock bestätigen.</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock-station#readme">Anleitung</a></div>
+  </div>
+</section>
+
+<section>
+  <div class="einleitung"><h2>Fragen</h2></div>
+  <details class="kasten"><summary>Brauche ich alle drei Teile?</summary><p>Nein. PrintDock läuft allein, der Screen mit seinen Grundfunktionen auch. Die Station braucht PrintDock.</p></details>
+  <details class="kasten"><summary>Geht der Screen auch an anderen Druckern?</summary><p>Nein, er ist für den Snapmaker U1 gemacht. PrintDock selbst arbeitet auch mit Bambu Lab, Anycubic, Voron, Klipper und OctoPrint.</p></details>
+  <details class="kasten"><summary>Wie fertig ist das?</summary><p>Alles ist in der öffentlichen Testphase. PrintDock läuft täglich in einer echten Werkstatt, nicht jede Drucker- und Firmware-Kombination ist getestet.</p></details>
+</section>
+</main>
+<footer><div class="breite"><span>PrintDock, Screen und Station. Ein Codegulasch Projekt.</span><a href="https://github.com/Codegulasch/printdock">PrintDock</a><a href="https://github.com/Codegulasch/printdock-screen">Screen</a><a href="https://github.com/Codegulasch/printdock-station">Station</a></div></footer>
+<script src="ablauf.js"></script>
+<script src="ansichten.js"></script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 *[English](README.md) · Deutsch*
 
+**[So arbeiten PrintDock, Screen und Station zusammen, mit Demo zum Durchtippen](https://codegulasch.github.io/printdock/)**
+
 **Eine Oberfläche für alle 3D-Drucker im Haus – egal von welchem Hersteller.**
 Bambu Lab, Snapmaker U1, Anycubic (mit ACE), Voron und alle Klipper/Moonraker- oder OctoPrint-Drucker. Inspiriert von [BamBuddy](https://github.com/maziggy/bambuddy), aber nicht auf Bambu Lab beschränkt.
 

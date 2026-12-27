@@ -2,6 +2,8 @@
 
 *English · [Deutsch](README.de.md)*
 
+**[See how PrintDock, Screen and Station work together, with a clickable demo](https://codegulasch.github.io/printdock/)** (German)
+
 **One dashboard for every 3D printer in the house – no matter the brand.**
 Bambu Lab, Snapmaker U1, Anycubic (with ACE), Voron and any Klipper/Moonraker or OctoPrint printer. Inspired by [BamBuddy](https://github.com/maziggy/bambuddy), but not limited to Bambu Lab.
 
