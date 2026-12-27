@@ -67,3 +67,6 @@ footer { margin-top:96px; padding:28px 0 44px; border-top:1px solid var(--linie)
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .js .auf { opacity:1; transform:none; transition:none; } .geraet img.neu, .tipp.zeig { animation:none; } .band .ort { transition:none; } }
 @media (max-width:640px) { .reiter { gap:6px; flex-wrap:nowrap; } .reiter button { flex:1; padding:0; font-size:15px; } .wahl { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; } .wahl button { flex:none; } .geraet.s { padding:12px 12px 30px; border-radius:18px; } .geraet.s::after { bottom:7px; font-size:11px; } .geraet.t { padding:12px 12px 24px; } .geraet.t::after { bottom:8px; height:4px; } .geraet.d { padding:24px 5px 5px; } .geraet.d::before { top:8px; } }
 .sprache { padding:2px 8px; border-radius:8px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.4); }
+/* Längere englische Texte: Schritte oben bündig, Kopfzeile am Handy in einer Zeile */
+.schritte button { display:flex; flex-direction:column; justify-content:flex-start; }
+@media (max-width:640px) { header { column-gap:12px; } .marke { gap:8px; } .sprache { font-size:14px; } }
