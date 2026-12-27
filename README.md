@@ -5,7 +5,9 @@
 **One dashboard for every 3D printer in the house – no matter the brand.**
 Bambu Lab, Snapmaker U1, Anycubic (with ACE), Voron and any Klipper/Moonraker or OctoPrint printer. Inspired by [BamBuddy](https://github.com/maziggy/bambuddy), but not limited to Bambu Lab.
 
-![Printer overview](docs/screenshots/board-dark.png)
+![PrintDock in motion: Today, printers, spools, parts](docs/screenshots/live.gif)
+
+<sub>Recorded from PrintDock with the built-in demo data (German interface shown); the camera pictures are drawn.</sub>
 
 Fully local – no cloud, no account, no database. Runs as a **Home Assistant add-on**, in **Docker** (NAS, server, Raspberry Pi), as a **service on the Pi** or as an **app for Windows, macOS and Linux** (PrintDock Desktop) – with the same features everywhere.
 
@@ -13,12 +15,28 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 
 **Contents:** [Features](#what-printdock-does) · [Installation](#installation) · [Supported printers](#supported-printers) · [How a print flows](#how-a-print-flows-through-printdock) · [Archive](#archive) · [Filament](#filament) · [Home Assistant](#home-assistant) · [Slicer](#slicer) · [Reslicing](#reslicing) · [Remote access](#remote-access-users-and-security) · [Updates and backup](#updates-backup-platforms) · [Report a bug](#report-bugs-and-contribute)
 
+## Better together
+
+PrintDock, PrintDock Screen and PrintDock Station are **built to work together**: one look, one set of colours, one shared spool inventory. Each is useful on its own (Screen and Station in part), but they are at their best as a set.
+
+<table><tr>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock"><img src="docs/screenshots/board.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock">PrintDock</a></b> <sub>(you are here)</sub></td>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock-screen"><img src="https://raw.githubusercontent.com/Codegulasch/printdock-screen/main/docs/bilder/b1-start-druck.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock-screen">PrintDock Screen</a></b></td>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock-station"><img src="https://raw.githubusercontent.com/Codegulasch/printdock-station/main/docs/img/erkannt.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock-station">PrintDock Station</a></b></td>
+</tr></table>
+
+- [PrintDock](https://github.com/Codegulasch/printdock) – **The hub.** All printers, orders, queue and spools.
+- [PrintDock Screen](https://github.com/Codegulasch/printdock-screen) – **At the printer.** Touch UI for the Snapmaker U1: jobs, spools and maintenance from PrintDock.
+- [PrintDock Station](https://github.com/Codegulasch/printdock-station) – **At the workbench.** Put a spool on it: identify, weigh, load.
+
+**How they connect:** the Station identifies and weighs the spool, PrintDock keeps the inventory and schedules the print, the Screen shows the job at the printer and starts it. The Station takes its accent colour from PrintDock; on the Screen you pick it on the display.
+
 ## What PrintDock does
 
 ### Printers at a glance
 
 - **Live status** of all printers: progress, time left, ETA, layer, temperatures with history, fans, light, speed; pause, resume, cancel
-- **Status lights** on every card: idle = green, printing = blue running light, waiting = flashing yellow, fault = flashing red
+- **State** on every card, by colour and shape: idle = grey ring, printing = green triangle, waiting = two yellow bars, fault = red warning triangle
 - **Camera** for every printer (incl. Bambu RTSP and JPEG streams) with full-screen view and snapshot; optional **photo after the first layer**
 - **Start page "Today"**: what needs doing (clear plates, failed prints, stuck entries, labels, humidity, shopping, maintenance, due dates), what is printing and what comes next
 - **Notifications** with camera image via ntfy, Telegram, Discord, Gotify or webhook
@@ -83,13 +101,17 @@ Fully local – no cloud, no account, no database. Runs as a **Home Assistant ad
 - **German and English**, accent colour, your own themes (logo, colours, fonts), light and dark mode, works on phones
 - **Demo data** with one click: 5 simulated printers, files, spools, orders and 30 days of history – simulation in real time or time-lapse, optional automatic plate clearing, never touches real stock
 
-| Today | Archive |
+| Printers | Dark mode |
 |---|---|
+| ![Printers](docs/screenshots/board.png) | ![Dark mode](docs/screenshots/board-dark.png) |
+| **Today** | **Archive** |
 | ![Today](docs/screenshots/today.png) | ![Archive](docs/screenshots/archive.png) |
-| **Station** | **Statistics** |
-| ![Station](docs/screenshots/station.png) | ![Statistics](docs/screenshots/stats.png) |
-| **Parts** | **Setup wizard** |
-| ![Parts](docs/screenshots/parts.png) | ![Setup](docs/screenshots/setup.png) |
+| **Spools** | **Statistics** |
+| ![Spools](docs/screenshots/spools.png) | ![Statistics](docs/screenshots/stats.png) |
+| **Parts** | **Station pairing** |
+| ![Parts](docs/screenshots/parts.png) | ![Station pairing](docs/screenshots/station.png) |
+| **On the phone** | **Setup wizard** |
+| ![On the phone](docs/screenshots/phone.png) | ![Setup wizard](docs/screenshots/setup.png) |
 
 **New here?** → [Getting started](docs/getting-started.md): from first start to first print in ten minutes.
 
@@ -133,17 +155,17 @@ Then open `http://<ip>:3080` (as add-on: via the sidebar). The setup wizard asks
 - **Anycubic Kobra S1 / Kobra 3** – with the stock firmware, enable *LAN mode* on the printer and add it as *Anycubic (LAN mode)*: status, pause/resume/cancel, light, camera, ACE slots (material and colour) and ACE drying. To start prints, install Rinkhals and also enter its Moonraker port (usually 7125): status, ACE and drying stay on LAN mode, prints go through Moonraker. Without Rinkhals, start prints on the printer or from the slicer. The LAN protocol follows [anycubic-lan](https://github.com/Nino6689/anycubic-lan).
 - **Bambu Lab** – enable LAN mode; the access code is in the network menu. Newer firmware only accepts control commands from third-party software in developer mode. Starting prints and the second nozzle of H2D/X2D are **experimental** – feedback from real devices is welcome.
 
-## Status lights
+## Status signs
 
-| Light | Meaning |
+| Sign | Meaning |
 |---|---|
-| 🟢 green, glowing | **Idle** – ready for the next print |
-| 🔵 blue, running | **Printing** (also preparing / sending a file) |
-| 🟡 yellow, flashing | **Waiting** – paused, or the plate needs clearing |
-| 🔴 red, flashing | **Fault** |
-| ⚪ grey | Unreachable |
+| grey ring | **Idle** – ready for the next print |
+| green triangle | **Printing** (also preparing / sending a file) |
+| two yellow bars | **Waiting** – paused, or the plate needs clearing |
+| red warning triangle | **Fault** |
+| grey dash | Unreachable |
 
-The colours are fixed and independent of the accent colour; every light also shows the state as text.
+Status colours are fixed and do not follow the accent colour; every sign also shows the state as text.
 
 ## Interface
 
@@ -285,8 +307,6 @@ Under *Settings → General → Appearance → Style* you can upload a **theme p
 - **Blueprints:** "Print finished" with a *Plate is clear* button in the phone notification, light on when finished, exhaust fan while printing, alert on fault/pause.
 - **Dashboard cards:** `custom:printdock-card` (one printer with camera, temperatures, filament and controls) and `custom:printdock-overview-card` (all printers, queue, orders, low spools, maintenance; `area: <name>` limits it to one area), both with a visual editor. Installed automatically with the add-on; otherwise *Add to Home Assistant* under *Settings → Home Assistant*, HACS (*Dashboard* repository) or the resource `http://<printdock>:3080/printdock-card.js` (JavaScript module).
 - **Add-on:** sidebar entry via ingress, automatic connection to Home Assistant and the Mosquitto broker, included in HA backups. Port 3080 stays reachable for slicer uploads, camera images and phones on the home network.
-
-![PrintDock cards in Home Assistant](docs/screenshots/ha-cards.png)
 
 ```yaml
 type: custom:printdock-card

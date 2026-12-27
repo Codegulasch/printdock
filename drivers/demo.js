@@ -4,6 +4,7 @@
 // variant:  x2d | u1 | s1 | voron | a1 | basic   (bestimmt Düsen, Filament-System, Kammer …)
 // scenario: idle | printing | paused | finished | error   (Startzustand)
 
+const path = require('path');
 const { BaseDriver, SPEED_LEVELS, temp } = require('./base');
 const { SPEEDS } = require('../lib/demo');
 
@@ -216,9 +217,11 @@ class DemoDriver extends BaseDriver {
     });
   }
 
-  /** Testbild über ffmpeg – zeigt, wie die Kamera-Ansicht funktioniert. */
+  /** Gezeichnetes Bild aus dem Druckraum (lib/assets/demo-cam), über ffmpeg wie eine echte Kamera. */
   async cameraSource() {
-    return { type: 'ffmpeg', inputArgs: ['-re', '-f', 'lavfi'], input: 'testsrc2=size=960x540:rate=4' };
+    const v = this.config.variant;
+    const name = this.phase !== 'idle' && ['x2d', 'u1', 's1', 'a1'].includes(v) ? v : 'leer';
+    return { type: 'ffmpeg', inputArgs: ['-re', '-loop', '1', '-framerate', '4', '-f', 'image2'], input: path.join(__dirname, '..', 'lib', 'assets', 'demo-cam', `${name}.jpg`) };
   }
 
   canPrint(file) {

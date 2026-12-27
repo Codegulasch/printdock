@@ -192,7 +192,7 @@ function renderSetup() {
 function statusLegendHTML() {
   const it = (cls, l, d) => `<div><span class="lamp ${cls}"><i class="led ${cls}"></i>${esc(t(l))}</span><span class="meta">${esc(t(d))}</span></div>`;
   return `<div class="wz-field"><b>${t('Statusanzeige der Drucker')}</b><div class="st-legend">
-    ${it('free', 'Frei', 'leuchtet grün')}${it('run', 'Druckt', 'blaues Lauflicht')}${it('wait', 'Wartet', 'blinkt gelb – Pause, Platte räumen')}${it('fault', 'Störung', 'blinkt rot')}</div></div>`;
+    ${it('free', 'Frei', 'grauer Ring')}${it('run', 'Druckt', 'grünes Dreieck')}${it('wait', 'Wartet', 'zwei gelbe Balken – Pause, Platte räumen')}${it('fault', 'Störung', 'rotes Warndreieck')}</div></div>`;
 }
 
 async function finishSetup() {

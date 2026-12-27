@@ -5,7 +5,9 @@
 **Eine Oberfläche für alle 3D-Drucker im Haus – egal von welchem Hersteller.**
 Bambu Lab, Snapmaker U1, Anycubic (mit ACE), Voron und alle Klipper/Moonraker- oder OctoPrint-Drucker. Inspiriert von [BamBuddy](https://github.com/maziggy/bambuddy), aber nicht auf Bambu Lab beschränkt.
 
-![Druckerübersicht](docs/screenshots/board-dark.png)
+![PrintDock in Bewegung: Heute, Drucker, Spulen, Teile](docs/screenshots/live.gif)
+
+<sub>Aufgenommen aus PrintDock mit den eingebauten Demo-Daten; die Kamerabilder sind gezeichnet.</sub>
 
 Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-Assistant-Add-on**, in **Docker** (NAS, Server, Raspberry Pi), als **Systemdienst auf dem Pi** oder als **Programm für Windows, macOS und Linux** (PrintDock Desktop) – überall mit denselben Funktionen.
 
@@ -13,12 +15,28 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 
 **Inhalt:** [Funktionen](#was-printdock-kann) · [Installation](#installation) · [Unterstützte Drucker](#unterstützte-drucker) · [So läuft ein Druck](#so-läuft-ein-druck-durch-printdock) · [Archiv](#archiv) · [Filament](#filament) · [Home Assistant](#home-assistant) · [Slicer](#slicer) · [Umslicen](#umslicen) · [Fernzugriff](#fernzugriff-benutzer-und-sicherheit) · [Updates und Sicherung](#updates-sicherung-plattformen) · [Fehler melden](#fehler-melden-und-mitmachen)
 
+## Zusammen am besten
+
+PrintDock, PrintDock Screen und PrintDock Station sind **aufeinander abgestimmt**: gleiche Oberfläche, gleiche Farben, ein gemeinsamer Spulenbestand. Jedes läuft für sich (Screen und Station in Teilen), am besten arbeiten alle drei zusammen.
+
+<table><tr>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock"><img src="docs/screenshots/board.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock">PrintDock</a></b> <sub>(du bist hier)</sub></td>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock-screen"><img src="https://raw.githubusercontent.com/Codegulasch/printdock-screen/main/docs/bilder/b1-start-druck.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock-screen">PrintDock Screen</a></b></td>
+<td width="33%" valign="top" align="center"><a href="https://github.com/Codegulasch/printdock-station"><img src="https://raw.githubusercontent.com/Codegulasch/printdock-station/main/docs/img/erkannt.png" alt="" width="100%"></a><br><b><a href="https://github.com/Codegulasch/printdock-station">PrintDock Station</a></b></td>
+</tr></table>
+
+- [PrintDock](https://github.com/Codegulasch/printdock) – **Die Zentrale.** Alle Drucker, Aufträge, Warteschlange und Spulen.
+- [PrintDock Screen](https://github.com/Codegulasch/printdock-screen) – **Am Drucker.** Touch-Oberfläche für den Snapmaker U1: Aufträge, Spulen und Wartung aus PrintDock.
+- [PrintDock Station](https://github.com/Codegulasch/printdock-station) – **An der Werkbank.** Spule auflegen: erkennen, wiegen, einlegen.
+
+**So greifen sie ineinander:** Die Station erkennt und wiegt die Spule, PrintDock führt den Bestand und plant den Druck, der Screen zeigt den Auftrag am Drucker und startet ihn. Die Akzentfarbe aus PrintDock übernimmt die Station; am Screen wählst du sie direkt am Display.
+
 ## Was PrintDock kann
 
 ### Drucker im Blick
 
 - **Live-Status** aller Drucker: Fortschritt, Restzeit, voraussichtliches Ende, Schicht, Temperaturen mit Verlauf, Lüfter, Licht, Geschwindigkeit; Pause, Weiter, Abbrechen
-- **Statusampel** auf jeder Karte: frei = grün, druckt = blaues Lauflicht, wartet = gelb blinkend, Störung = rot blinkend
+- **Zustand** auf jeder Karte, mit Farbe und Form: frei = grauer Ring, druckt = grünes Dreieck, wartet = zwei gelbe Balken, Störung = rotes Warndreieck
 - **Kamera** für jeden Drucker (auch Bambu RTSP und JPEG-Stream) mit Großansicht und Bild speichern; auf Wunsch **Foto nach der ersten Schicht**
 - **Startseite „Heute“**: was zu tun ist (Platte räumen, Fehldrucke, hängende Einträge, Etiketten, Feuchte, Einkauf, Wartung, Termine), was gerade läuft und was als Nächstes kommt
 - **Benachrichtigungen** mit Kamerabild per ntfy, Telegram, Discord, Gotify oder Webhook
@@ -83,13 +101,17 @@ Läuft komplett lokal – keine Cloud, kein Konto, keine Datenbank. Als **Home-A
 - **Deutsch und Englisch**, Akzentfarbe, eigene Themes (Logo, Farben, Schriften), hell und dunkel, fürs Handy geeignet
 - **Demo-Daten** mit einem Klick: 5 simulierte Drucker, Dateien, Spulen, Aufträge und 30 Tage Verlauf – Simulation in Echtzeit oder im Zeitraffer, Platte auf Wunsch automatisch räumen, echte Bestände bleiben unberührt
 
-| Heute | Archiv |
+| Drucker | Dunkles Thema |
 |---|---|
+| ![Drucker](docs/screenshots/board.png) | ![Dunkles Thema](docs/screenshots/board-dark.png) |
+| **Heute** | **Archiv** |
 | ![Heute](docs/screenshots/today.png) | ![Archiv](docs/screenshots/archive.png) |
-| **Station** | **Statistik** |
-| ![Station](docs/screenshots/station.png) | ![Statistik](docs/screenshots/stats.png) |
-| **Teile** | **Einrichtung** |
-| ![Teile](docs/screenshots/parts.png) | ![Einrichtung](docs/screenshots/setup.png) |
+| **Spulen** | **Statistik** |
+| ![Spulen](docs/screenshots/spools.png) | ![Statistik](docs/screenshots/stats.png) |
+| **Teile** | **Station koppeln** |
+| ![Teile](docs/screenshots/parts.png) | ![Station koppeln](docs/screenshots/station.png) |
+| **Am Handy** | **Einrichtung** |
+| ![Am Handy](docs/screenshots/phone.png) | ![Einrichtung](docs/screenshots/setup.png) |
 
 **Neu hier?** → [Erste Schritte](docs/getting-started.de.md): in zehn Minuten vom ersten Start zum ersten Druck.
 
@@ -135,17 +157,17 @@ Dann `http://<ip>:3080` öffnen (als Add-on über die Seitenleiste). Der Einrich
 
 **Bambu Lab** – Am Drucker LAN-Modus aktivieren; der Access Code steht im Netzwerkmenü. Seit den Firmware-Änderungen 2025 lassen neuere Modelle Steuerbefehle von Drittsoftware nur im Entwicklermodus zu. Druckstart und die zweite Düse von H2D/X2D sind noch **experimentell** – Rückmeldungen mit echten Geräten sind willkommen.
 
-## Statusampel
+## Statusanzeige
 
-| Anzeige | Bedeutung |
+| Zeichen | Bedeutung |
 |---|---|
-| 🟢 grün, leuchtend | **Frei** – bereit für den nächsten Druck |
-| 🔵 blau, Lauflicht | **Druckt** (auch: bereitet vor, Datei wird übertragen) |
-| 🟡 gelb, blinkend | **Wartet** – pausiert, oder Platte muss geräumt werden |
-| 🔴 rot, blinkend | **Störung** |
-| ⚪ grau | Nicht erreichbar |
+| Ring, grau | **Frei** – bereit für den nächsten Druck |
+| Dreieck, grün | **Druckt** (auch: bereitet vor, Datei wird übertragen) |
+| zwei Balken, gelb | **Wartet** – pausiert, oder Platte muss geräumt werden |
+| Warndreieck, rot | **Störung** |
+| Strich, grau | Nicht erreichbar |
 
-Die Farben sind fest und unabhängig von der gewählten Akzentfarbe. Neben jeder Leuchte steht der Zustand als Text.
+Die Zustandsfarben sind fest und folgen nicht der Akzentfarbe. Neben jedem Zeichen steht der Zustand als Text.
 
 ## Oberfläche
 
@@ -327,8 +349,6 @@ Meldet der Drucker ein anderes Material als die zugeordnete Spule, markiert Prin
 - `custom:printdock-overview-card` – alle Drucker plus Warteschlange, Aufträge, knappe Spulen und fällige Wartungen; mit `area: <Bereich>` nur ein Bereich (z. B. eine Karte je Raum).
 
 Beide haben einen grafischen Editor. Installation: beim Add-on automatisch; sonst *Einstellungen → Home Assistant → In Home Assistant eintragen*, über HACS (dieses Repository als *Dashboard*) oder von Hand als Ressource `http://<printdock>:3080/printdock-card.js` (JavaScript-Modul).
-
-![PrintDock-Karten in Home Assistant](docs/screenshots/ha-cards.png)
 
 ```yaml
 type: custom:printdock-card
