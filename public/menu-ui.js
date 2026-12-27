@@ -31,6 +31,9 @@ const MENU = [
     ['salescust', 'Kunden', 'Alle Kunden aus allen Kanälen'], ['salesinv', 'Rechnungen', 'Rechnungen, Gutschriften, DATEV'],
     ['salesstock', 'Lager', 'Fertige Teile auf Vorrat'], ['salesbox', 'Versandkartons', 'Kartons zum Lasern'],
   ]]]],
+  ['laser', 'Laser', 'laser', 'Lampe und Materialtest', [['', [
+    ['llamp', 'Lampe', 'Rippenlampe mit eigenem Profil'], ['lmaterial', 'Laser-Material', 'Testraster und Steckprobe'],
+  ]]]],
   ['web', 'Webseiten', 'globe', 'Druckportal und die drei Seiten', [
     ['Betrieb', [['pwartung', 'Wartungsmodus', 'Alle Seiten und das Portal schalten'], ['eportal', 'Verbindung', 'Portal-Adresse und Schlüssel']]],
     ['Shop', [['partikel', 'Shop-Artikel', 'Artikel, Varianten, Bestand'], ['pversand', 'Versand & Zahlung', 'Versandstaffel, PayPal']]],

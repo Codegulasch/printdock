@@ -494,6 +494,7 @@ sales = new Sales({
   },
   notify: (orders) => notifier.dispatch('salesOrder', { id: 'verkauf', name: 'Verkauf' }, null, { orders }).catch((err) => console.warn(err.message)),
 });
+const laser = new (require('./lib/laser').Laser)({ boxes: sales.boxes, broadcast });
 sales.start();
 // Shop- und Auftragsdruck-Bestellungen des Druckportals laufen als Verkaufskanäle
 require('./lib/channels').setPortal(portal);
@@ -995,6 +996,31 @@ async function handleApi(req, res, url) {
     }
     if (b2 && b3 === 'presets' && !b4 && req.method === 'POST') { const r = scad.savePreset(b2, await json()); broadcast('scad', null); return sendJson(res, 200, r); }
     if (b2 && b3 === 'presets' && b4 && req.method === 'DELETE') { const r = scad.removePreset(b2, b4); broadcast('scad', null); return sendJson(res, 200, r); }
+    throw httpError(404, 'Unbekannte Adresse');
+  }
+
+  // ---- Laser: Materialtest und Rippenlampe
+  if (resource === 'laser') {
+    if (!app.moduleOn('laser')) throw httpError(409, 'Laser ist ausgeschaltet (Einstellungen → Allgemein → Funktionen)');
+    const [, , b2, b3, b4] = parts;
+    const q = (k, def = '') => url.searchParams.get(k) ?? def;
+    const file = (f) => {
+      res.writeHead(200, { 'Content-Type': f.type, 'Content-Length': f.buf.length, 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}` });
+      res.end(f.buf);
+    };
+    if (!b2 && req.method === 'GET') return sendJson(res, 200, laser.view());
+    if (b2 === 'lamp' && !b3 && req.method === 'PUT') return sendJson(res, 200, laser.saveLamp(await readBody(req)));
+    if (b2 === 'lamp' && b3 === 'file' && req.method === 'GET') return file(laser.lampFile({ sheet: q('sheet', '1'), format: q('format', 'lbrn2') }));
+    if (b2 === 'materials') {
+      if (!b3 && req.method === 'POST') return sendJson(res, 200, laser.saveMaterial(null, await readBody(req)));
+      if (b3 && !b4 && req.method === 'PUT') return sendJson(res, 200, laser.saveMaterial(b3, await readBody(req)));
+      if (b3 && !b4 && req.method === 'DELETE') return sendJson(res, 200, laser.removeMaterial(b3));
+      if (b3 && b4 === 'test' && req.method === 'POST') return sendJson(res, 200, laser.newTest(b3, await readBody(req)));
+      if (b3 && b4 === 'test' && req.method === 'GET') return file(laser.testFile(b3, q('format', 'lbrn2')));
+      if (b3 && b4 === 'pick' && req.method === 'POST') return sendJson(res, 200, laser.pick(b3, await readBody(req)));
+      if (b3 && b4 === 'fit' && req.method === 'GET') return file(laser.fitFile(b3, q('format', 'lbrn2')));
+      if (b3 && b4 === 'fit' && req.method === 'POST') return sendJson(res, 200, laser.pickFit(b3, await readBody(req)));
+    }
     throw httpError(404, 'Unbekannte Adresse');
   }
 

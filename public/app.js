@@ -1584,6 +1584,8 @@ function morphNode(na, nb) {
     na.replaceWith(nb);
     return;
   }
+  // Eingesetzte Zeichenflächen (z. B. 3D-Ansicht der Lampe) bleiben stehen, nur die Klassen folgen
+  if (na.nodeType === 1 && nb.nodeType === 1 && nb.dataset.keep && na.dataset.keep === nb.dataset.keep) { na.className = nb.className; return; }
   if (na.nodeType === 3 || na.nodeType === 8) {
     if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue;
     return;
@@ -1807,6 +1809,7 @@ function connect() {
   es.addEventListener('printers', () => reload('printers', 'summary'));
   es.addEventListener('production', () => reload('summary', 'queue', 'orders', 'maint', 'reserve', 'sales'));
   es.addEventListener('sales', () => reload('sales', 'salesDocs'));
+  es.addEventListener('laser', () => reload('laser'));
   es.addEventListener('invoices', () => reload('salesDocs'));
   es.addEventListener('files', () => reload('files'));
   es.addEventListener('scad', () => reload('scad'));
