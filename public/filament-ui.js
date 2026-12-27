@@ -706,7 +706,7 @@ function stationsHTML(F, mode = 'station') {
       <div class="st-foot"><a class="b b-sm" href="${STATION_REPO}/blob/main/docs/wiring.md#nur-als-feuchtemesser" target="_blank" rel="noopener">${t('Bauanleitung')} ↗</a><button class="b b-sm" data-fact="stHelp" data-sensor="1">${t('Sensor einrichten …')}</button></div></div>`;
   }
   return `<div class="sbox st-box"><div class="st-intro">${BI.spool}<div><b>${t('NFC-Leser, Waage und Display für deine Spulen')}</b>
-      <span>${t('Ein kleiner ESP32 mit eigener Firmware: Spule auflegen – PrintDock erkennt sie, bucht die Restmenge nach Gewicht und ordnet sie dem Fach zu, in das sie danach eingelegt wird. Beschreibt auch NFC-Tags.')}</span></div></div>
+      <span>${t('Ein Touch-Display mit eigener Firmware: Spule auflegen – PrintDock erkennt sie und bucht die Restmenge nach Gewicht. Nach „Einlegen“ bekommt das nächste Fach, in das du eine Spule steckst, diese Spule. Beschreibt auch NFC-Tags.')}</span></div></div>
     ${pair}${rows || (!pair ? `<div class="st-empty"><span>${t('Noch keine Station gekoppelt.')}</span></div>` : '')}
     <div class="st-foot"><a class="b b-sm" href="${STATION_REPO}" target="_blank" rel="noopener">${t('Projekt und Firmware')} ↗</a><button class="b b-sm" data-fact="stHelp">${t('Station einrichten …')}</button></div></div>`;
 }
@@ -723,7 +723,7 @@ function stationHelpDialog(sensor = false) {
   const addr = stationAddress();
   const build = sensor
     ? t('ESP32 (z. B. D1 Mini ESP32: GPIO 21 = SDA, 22 = SCL) oder D1 Mini ESP8266 (D2 = SDA, D1 = SCL) und ein Feuchtesensor-Modul (SHT31, SHT40, AHT20 oder HTU21D), optional ein 0,96″-OLED am selben Bus. Der Sensor gehört in die Box, das Board kann außen bleiben.')
-    : t('ESP32 (WROOM-Devkit oder D1 Mini ESP32) oder D1 Mini ESP8266 (PN532 dann im I²C-Modus), PN532-NFC-Modul, HX711 mit 5-kg-Wägezelle, 0,96″-OLED (SSD1306), optional WS2812-LED und Taster.');
+    : `${t('Touch-Display ES3C40P (4 Zoll, mit ESP32-S3), PN532-NFC-Modul im I²C-Modus (Schalter 1 ON, 2 OFF) und HX711 mit 5-kg-Wägezelle. Beide Module kommen an den I2C-Stecker (3,3 V), die Waage zusätzlich an IO21 und IO14. Nicht den UART-Stecker nehmen, er führt 5 V. Plan und Gehäuse zum Drucken stehen im Projekt.')} <a href="${STATION_REPO}/blob/main/docs/wiring-oled.md" target="_blank" rel="noopener">${t('Ältere Bauform mit kleinem OLED am ESP32 oder D1 Mini: Sie funktioniert weiter.')} ↗</a>`;
   openDialog(`<div class="dlg" style="max-width:720px"><h2>${sensor ? t('PrintDock Sensor einrichten') : t('PrintDock Station einrichten')}</h2>
     <p style="margin:0">${t('Station und Sensor sind ein eigenes Projekt mit Firmware, Stückliste und Verdrahtung – eine Firmware für beide:')}</p>
     <div class="copyline"><a class="b b-sm" href="${STATION_REPO}" target="_blank" rel="noopener">github.com/Codegulasch/printdock-station ↗</a>
@@ -731,11 +731,11 @@ function stationHelpDialog(sensor = false) {
       <a class="b b-sm" href="${STATION_REPO}/blob/main/docs/wiring.md" target="_blank" rel="noopener">${t('Verdrahtung')} ↗</a></div>
     <ol class="steps-ol">
       <li><b>${t('Bauen')}</b> – ${build}</li>
-      <li><b>${t('Firmware flashen')}</b> – ${t('Datei …factory.bin aus „Firmware herunterladen“ im Browser über web.esphome.io („Connect“) aufspielen, oder mit esptool.')}</li>
-      <li><b>${t('WLAN')}</b> – ${t('Beim ersten Start öffnet das Gerät das WLAN „PrintDock-Station“ (ohne Passwort). Damit verbinden – die Einrichtungsseite öffnet sich meist selbst, sonst im Browser http://192.168.4.1 aufrufen (am Handy mobile Daten kurz aus). Dort „Configure WiFi“ tippen, Heim-WLAN wählen (nur 2,4 GHz), Passwort eingeben, ins Feld „PrintDock-Adresse“ diese Adresse eintragen und „Save“ tippen:')}
+      <li><b>${t('Firmware flashen')}</b> – ${t('Datei …factory.bin aus „Firmware herunterladen“ im Browser über web.esphome.io („Connect“) aufspielen, oder mit esptool.')}${sensor ? '' : ` ${t('Für das Touch-Display die Datei mit „es3c40p“ im Namen nehmen.')}`}</li>
+      <li><b>${t('WLAN')}</b> – ${sensor ? '' : `${t('Das Touch-Display bittet dich zuerst, auf einen Punkt zu tippen, und zeigt dann einen Code: mit dem Handy scannen statt das WLAN von Hand zu wählen.')} `}${t('Beim ersten Start öffnet das Gerät das WLAN „PrintDock-Station“ (ohne Passwort). Damit verbinden – die Einrichtungsseite öffnet sich meist selbst, sonst im Browser http://192.168.4.1 aufrufen (am Handy mobile Daten kurz aus). Dort „Configure WiFi“ tippen, Heim-WLAN wählen (nur 2,4 GHz), Passwort eingeben, ins Feld „PrintDock-Adresse“ diese Adresse eintragen und „Save“ tippen:')}
         <div class="copyline"><code>${esc(addr)}</code><button class="b b-sm" data-act="copy" data-text="${esc(addr)}">${t('Kopieren')}</button></div></li>
       <li><b>${t('Koppeln')}</b> – ${sensor ? t('Der Code vom Display (ohne Display: einfach den neuen Eintrag) erscheint unter Einstellungen → Drucker & Filament → Feuchte & Trocknen – „Koppeln“ drücken und danach einer Messstelle zuordnen.') : t('Die Station zeigt einen sechsstelligen Code. Er erscheint hier unter „PrintDock Station“ – vergleichen und „Koppeln“ drücken.')}</li>
-      ${sensor ? '' : `<li><b>${t('Waage kalibrieren')}</b> – ${t('„Tara“ mit leerer Waage, dann ein bekanntes Gewicht (z. B. eine volle 1-kg-Spule mit bekanntem Leergewicht oder ein Paket Mehl) auflegen und „Kalibrieren“.')}</li>`}
+      ${sensor ? '' : `<li><b>${t('Waage kalibrieren')}</b> – ${t('„Tara“ mit leerer Waage, dann ein bekanntes Gewicht (z. B. eine volle 1-kg-Spule mit bekanntem Leergewicht oder ein Paket Mehl) auflegen und „Kalibrieren“.')} ${t('Am Touch-Display geht beides auch im Menü.')}</li>`}
     </ol>
     ${sensor ? '' : `<p class="meta">${t('Tags: NTAG215 oder NTAG216 (Format „PrintDock + OpenSpool“), NTAG213 für „Nur Link“ oder „Anycubic ACE“. Bambu- und Snapmaker-Original-Tags werden an ihrer Kennung erkannt.')}</p>`}
     <div class="dlg-actions"><button class="b" data-close>${t('Schließen')}</button></div></div>`);

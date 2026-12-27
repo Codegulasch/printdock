@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.1
+- **Set up station** now describes the current PrintDock Station with touch display ES3C40P: parts, connectors, which firmware file to use, Wi-Fi by scanning a code. Warns about the UART connector, which carries 5 V. The older build with OLED keeps working and is linked
+- README: station, printable case and loading brought up to date
+
 ## 0.40.0
 - **The real model in Home Assistant**: each printer gets an image entity *Model* showing the part being printed, drawn from the tool paths in the G-code (outer walls, thinned out). Dashboards such as Hauslicht use it to let the part grow layer by layer
 - Works for files stored in PrintDock, including prints started elsewhere under the same file name. If the paths cannot be read, the slicer preview is used instead
