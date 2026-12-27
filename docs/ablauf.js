@@ -1,4 +1,7 @@
 'use strict';
+/* Englisch (en.html): der deutsche Text ist der Schlüssel */
+const EN_ABLAUF = { 'Drucker': 'Printers', 'Platte voll': 'Plate full', 'frei': 'idle', 'Spule': 'Spool', 'PETG Blau': 'PETG Blue', 'im Lager': 'in storage', 'U1, Platz T1': 'U1, slot T1', 'wartet auf den U1': 'waiting for the U1', 'druckt gerade': 'printing', 'fertig, 42 g verbraucht': 'done, 42 g used', 'Warteschlange': 'Queue', 'Vase, 1 Stück': 'Vase, 1 piece', 'Nichts geplant': 'Nothing scheduled', 'Nächster Auftrag': 'Next job', 'Starten': 'Start', 'Druck fertig': 'Print finished', 'Platte ist frei': 'Plate is clear', 'Bereit': 'Ready', 'T1: PETG Blau': 'T1: PETG Blue', 'T1 ist leer': 'T1 is empty', 'Anhalten': 'Pause', 'Abspielen': 'Play', 'Vier Köpfe, vier Farben': 'Four heads, four colours', 'Mit AMS und Kamera': 'With AMS and camera', 'Klipper und Voron': 'Klipper and Voron', 'Über Moonraker, auch OctoPrint': 'Via Moonraker, OctoPrint too', 'Mit ACE': 'With ACE', 'druckt': 'printing' };
+const L = (s) => document.documentElement.lang === 'en' ? EN_ABLAUF[s] ?? s : s;
 const $ = (id) => document.getElementById(id);
 const klemm = (x) => Math.max(0, Math.min(1, x));
 const weich = (x) => { x = klemm(x); return x * x * (3 - 2 * x); };
@@ -53,27 +56,27 @@ function dock(s, p, gramm) {
   const u1 = s === 3 ? 'laeuft' : s === 4 ? 'wartet' : 'frei';
   const zeile = (y, name, art, wort) => `<rect x="14" y="${y}" width="372" height="40" rx="8" fill="var(--flaeche)"/>${form(art, 28, y + 20)}${txt(52, y + 26, name, 'font-size="16" font-weight="650" fill="var(--tinte)"')}${txt(372, y + 26, wort, 'font-size="14" text-anchor="end" fill="var(--matt)"')}`;
   let o = '<rect width="400" height="380" rx="8" fill="var(--grund)"/>';
-  o += txt(14, 28, 'Drucker', 'font-size="14" fill="var(--matt)"')
-    + zeile(38, 'Snapmaker U1', u1, s === 3 ? Math.round(p * 100) + ' %' : s === 4 ? 'Platte voll' : 'frei')
-    + zeile(84, 'Bambu Lab', 'laeuft', '1:12 h') + zeile(130, 'Voron', 'frei', 'frei');
-  o += txt(14, 196, 'Spule', 'font-size="14" fill="var(--matt)"') + '<rect x="14" y="206" width="372" height="66" rx="8" fill="var(--flaeche)"/>'
+  o += txt(14, 28, L('Drucker'), 'font-size="14" fill="var(--matt)"')
+    + zeile(38, 'Snapmaker U1', u1, s === 3 ? Math.round(p * 100) + ' %' : s === 4 ? L('Platte voll') : L('frei'))
+    + zeile(84, 'Bambu Lab', 'laeuft', '1:12 h') + zeile(130, 'Voron', 'frei', L('frei'));
+  o += txt(14, 196, L('Spule'), 'font-size="14" fill="var(--matt)"') + '<rect x="14" y="206" width="372" height="66" rx="8" fill="var(--flaeche)"/>'
     + `<circle cx="46" cy="239" r="18" fill="${FIL}"/><circle cx="46" cy="239" r="6" fill="var(--flaeche)"/>`
-    + txt(76, 232, 'PETG Blau', 'font-size="16" font-weight="650" fill="var(--tinte)"') + txt(372, 232, gramm + ' g', 'font-size="18" font-weight="650" text-anchor="end" fill="var(--tinte)"')
-    + txt(76, 254, s === 0 ? 'im Lager' : 'U1, Platz T1', 'font-size="14" fill="var(--matt)"')
+    + txt(76, 232, L('PETG Blau'), 'font-size="16" font-weight="650" fill="var(--tinte)"') + txt(372, 232, gramm + ' g', 'font-size="18" font-weight="650" text-anchor="end" fill="var(--tinte)"')
+    + txt(76, 254, L(s === 0 ? 'im Lager' : 'U1, Platz T1'), 'font-size="14" fill="var(--matt)"')
     + `<rect x="200" y="247" width="172" height="8" rx="4" fill="var(--spur)"/><rect x="200" y="247" width="${172 * gramm / 1000}" height="8" rx="4" fill="${FIL}"/>`;
-  const stand = ['', '', 'wartet auf den U1', 'druckt gerade', 'fertig, 42 g verbraucht'][s];
-  o += txt(14, 298, 'Warteschlange', 'font-size="14" fill="var(--matt)"') + '<rect x="14" y="308" width="372" height="58" rx="8" fill="var(--flaeche)"/>';
-  o += stand ? txt(28, 333, 'Vase, 1 Stück', 'font-size="16" font-weight="650" fill="var(--tinte)"') + txt(28, 354, stand, 'font-size="14" fill="var(--matt)"')
-    : txt(28, 343, 'Nichts geplant', 'font-size="15" fill="var(--matt)"');
+  const stand = L(['', '', 'wartet auf den U1', 'druckt gerade', 'fertig, 42 g verbraucht'][s]);
+  o += txt(14, 298, L('Warteschlange'), 'font-size="14" fill="var(--matt)"') + '<rect x="14" y="308" width="372" height="58" rx="8" fill="var(--flaeche)"/>';
+  o += stand ? txt(28, 333, L('Vase, 1 Stück'), 'font-size="16" font-weight="650" fill="var(--tinte)"') + txt(28, 354, stand, 'font-size="14" fill="var(--matt)"')
+    : txt(28, 343, L('Nichts geplant'), 'font-size="15" fill="var(--matt)"');
   $('v-dock').innerHTML = o;
 }
 function screen(s, p) {
   const t = (y, w, extra) => txt(70, y, w, `text-anchor="middle" ${extra}`);
   const knopf = (w) => `<rect x="22" y="44" width="96" height="22" rx="5" fill="var(--akzent)"/>${t(59, w, 'font-size="12" font-weight="650" fill="#fff"')}`;
-  $('screen').innerHTML = s === 2 ? t(20, 'Nächster Auftrag', 'font-size="11" fill="#B9BCB6"') + t(36, 'Vase', 'font-size="14" font-weight="650" fill="#fff"') + knopf('Starten')
+  $('screen').innerHTML = s === 2 ? t(20, L('Nächster Auftrag'), 'font-size="11" fill="#B9BCB6"') + t(36, 'Vase', 'font-size="14" font-weight="650" fill="#fff"') + knopf(L('Starten'))
     : s === 3 ? t(24, Math.round(p * 100) + ' %', 'font-size="20" font-weight="650" fill="#fff"') + t(44, 'Vase · T1', 'font-size="11" fill="#B9BCB6"') + `<rect x="14" y="54" width="112" height="8" rx="4" fill="#45454C"/><rect x="14" y="54" width="${112 * p}" height="8" rx="4" fill="var(--akzent)"/>`
-    : s === 4 ? t(28, 'Druck fertig', 'font-size="14" font-weight="650" fill="#fff"') + knopf('Platte ist frei')
-    : t(34, 'Bereit', 'font-size="16" font-weight="650" fill="#fff"') + t(54, s ? 'T1: PETG Blau' : 'T1 ist leer', 'font-size="11" fill="#B9BCB6"');
+    : s === 4 ? t(28, L('Druck fertig'), 'font-size="14" font-weight="650" fill="#fff"') + knopf(L('Platte ist frei'))
+    : t(34, L('Bereit'), 'font-size="16" font-weight="650" fill="#fff"') + t(54, L(s ? 'T1: PETG Blau' : 'T1 ist leer'), 'font-size="11" fill="#B9BCB6"');
 }
 function punkt(nr, p, rueck) {
   const i = $('l' + nr).firstElementChild, an = p > 0 && p < 1, q = (rueck ? 1 - p : p) * 100 + '%';
@@ -117,7 +120,7 @@ function zeichne(uhr) {
   knoepfe.forEach((b, i) => { b.style.setProperty('--p', i === s ? (laeuft ? x * 100 : 100) + '%' : '0%'); b.setAttribute('aria-current', i === s ? 'step' : 'false'); });
 }
 const knoepfe = [...document.querySelectorAll('#schritte button')];
-const halt = (an) => { laeuft = an; $('halt').textContent = an ? 'Anhalten' : 'Abspielen'; };
+const halt = (an) => { laeuft = an; $('halt').textContent = L(an ? 'Anhalten' : 'Abspielen'); };
 knoepfe.forEach((b, i) => b.addEventListener('click', () => { zeit = START[i] + DAUER[i] * (laeuft ? 0 : .8); zeichne(0); }));
 $('halt').addEventListener('click', () => halt(!laeuft));
 halt(laeuft);
@@ -130,7 +133,7 @@ const FLOTTE = [
   ['fc', 'Klipper und Voron', 'Über Moonraker, auch OctoPrint', 'offen', '#E8702A', 0, 'wartet', 'Platte voll'],
   ['fd', 'Anycubic', 'Mit ACE', 'offen', '#B5301C', 0, 'frei', 'frei'],
 ];
-$('flotte').innerHTML = FLOTTE.map(([id, name, info, art, farbe, koepfe, z, wort]) => `<div class="kasten"><svg viewBox="0 0 400 380" aria-hidden="true">${drucker(id, art, farbe, koepfe)}</svg><h3>${name}</h3><p>${info}</p><span class="zustand"><svg viewBox="0 -7 13 14">${form(z, 0, 0)}</svg>${wort}</span></div>`).join('');
+$('flotte').innerHTML = FLOTTE.map(([id, name, info, art, farbe, koepfe, z, wort]) => `<div class="kasten"><svg viewBox="0 0 400 380" aria-hidden="true">${drucker(id, art, farbe, koepfe)}</svg><h3>${L(name)}</h3><p>${L(info)}</p><span class="zustand"><svg viewBox="0 -7 13 14">${form(z, 0, 0)}</svg>${L(wort)}</span></div>`).join('');
 const flotte = (t) => FLOTTE.forEach(([id, , , , , , z], i) => fahre(id, z === 'laeuft' ? ((t / (14 + i * 5) + i * .4) % 1) : z === 'wartet' ? 1 : 0, t + i, z === 'laeuft'));
 
 /* Akzentfarbe wie in der App */

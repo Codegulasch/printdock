@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-akzent="lauch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintDock: one workshop, three parts</title>
+<meta name="description" content="PrintDock manages all your 3D printers, PrintDock Screen sits on the Snapmaker U1, PrintDock Station identifies and weighs spools. Local, no cloud.">
+<meta property="og:title" content="PrintDock: one workshop, three parts">
+<meta property="og:description" content="Printers, display and spool scale working together. Local, no cloud.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://codegulasch.github.io/printdock/screenshots/board.png">
+<link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="de" href="./">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="band">
+<div class="breite">
+  <header><a class="marke" href="#"><img src="bilder/icon.svg" alt="">PrintDock <span class="beta">Beta</span></a><nav><a href="#demo">Demo</a><a href="#printdock">PrintDock</a><a href="#screen">Screen</a><a href="#station">Station</a><a href="#installation">Installation</a></nav><a class="sprache" href="./" lang="de" hreflang="de">Deutsch</a><a href="https://github.com/Codegulasch/printdock">GitHub</a></header>
+  <div class="kopf"><h1>One workshop.<br>Three parts.</h1><p>PrintDock knows your printers, orders and spools. The Screen sits on the Snapmaker U1. The Station identifies and weighs every spool. Everything runs at home, without a cloud.</p>
+    <div class="knoepfe"><a class="knopf" href="#ablauf">How they work together</a><a class="knopf leer" href="#installation">Install</a></div></div>
+</div>
+
+<div class="breite" id="ablauf">
+  <div class="buehne">
+    <div class="ort kasten" id="o-station"><h3>Station <small>on the workbench</small></h3><svg id="v-station" viewBox="-20 -10 765 946" role="img" aria-label="PrintDock Station: spool in the cradle, touch display in front"></svg></div>
+    <div class="leitung" id="l1" aria-hidden="true"><i></i></div>
+    <div class="ort kasten" id="o-dock"><h3>PrintDock <small>the hub</small></h3><svg id="v-dock" viewBox="0 0 400 380" role="img" aria-label="PrintDock with printers, spool and queue"></svg></div>
+    <div class="leitung" id="l2" aria-hidden="true"><i></i></div>
+    <div class="ort kasten" id="o-drucker"><h3>U1 with Screen <small>at the printer</small></h3><svg id="v-drucker" viewBox="0 0 400 380" role="img" aria-label="3D printer with four toolheads and PrintDock Screen"></svg></div>
+  </div>
+  <ol class="schritte" id="schritte">
+    <li><button type="button"><b>1. Place</b>The Station reads the tag and weighs. PrintDock books what is left.</button></li>
+    <li><button type="button"><b>2. Load</b>Spool into the printer: PrintDock assigns it to the slot.</button></li>
+    <li><button type="button"><b>3. Schedule</b>The job waits in PrintDock and shows up on the Screen.</button></li>
+    <li><button type="button"><b>4. Print</b>Start at the printer. PrintDock follows the progress.</button></li>
+    <li><button type="button"><b>5. Remove</b>Confirm the plate is clear. Usage comes off the spool.</button></li>
+  </ol>
+  <div class="steuer"><button type="button" id="halt">Pause</button><span class="matt">Illustration with sample data</span><div class="farben" id="farben" role="group" aria-label="Accent colour"></div></div>
+</div>
+</div>
+
+<main class="breite">
+<section id="demo" class="auf">
+  <div class="einleitung"><h2>Tap through every view</h2><p class="matt">On the Screen and the Station you can tap the buttons in the picture, like on the device. These are captures from the demo and the simulator, showing the German interface.</p></div>
+  <div class="reiter" id="reiter" role="tablist" aria-label="Device"></div>
+  <div class="wahl" id="wahl" role="group" aria-label="View"></div>
+  <div class="geraet d" id="geraet"><div class="glas" id="glas"><img id="ansicht" src="bilder/v/d-today.webp" alt=""></div></div>
+  <div class="unterschrift" aria-live="polite"><h3 id="titel"></h3><p id="satz"></p></div>
+</section>
+
+<section id="printdock" class="auf">
+  <div class="einleitung"><h2>PrintDock: one dashboard for every printer</h2><p class="matt">Any brand. The shape next to the name shows the state, even without colour.</p></div>
+  <div class="reihe" id="flotte"></div>
+  <div class="paar" style="margin-top:56px"><div class="text"><h3>From order to finished part</h3><ul class="punkte"><li>Orders, queue and automatic printer choice by profile and loaded filament</li><li>Spool inventory with deduction after every print, shopping list and humidity</li><li>Camera, phone notifications, archive and costs</li><li>Status link for customers, without costs and without login</li></ul></div>
+    <img class="bild" src="bilder/pd-live.webp" width="960" height="600" loading="lazy" alt="PrintDock in motion: Today, printers, spools, parts"></div>
+</section>
+
+<section id="screen" class="auf">
+  <div class="einleitung"><h2>PrintDock Screen: the interface on the U1</h2><p class="matt">Replaces the Snapmaker U1 display interface without modifying the firmware. The essentials work without PrintDock too. The interface is German for now.</p></div>
+  <div class="paar"><div class="rahmen"><img src="bilder/screen-live.webp" width="480" height="320" loading="lazy" alt="PrintDock Screen in motion"></div>
+    <div class="text"><ul class="punkte"><li>The part grows in 3D as it prints, all four toolheads show their spool</li><li>Next jobs from PrintDock with a start button</li><li>Illustrated guides for spool change, nozzle, bed screws and calibration</li><li>Endless Print pushes finished parts off the bed and starts the next print. The door stays open, watch the first run.</li></ul></div></div>
+</section>
+
+<section id="station" class="auf">
+  <div class="einleitung"><h2>PrintDock Station: drop in a spool, done</h2><p class="matt">The spool stands in a cradle on the scale, the NFC reader sits in the tower behind it. A 4″ touch display in front shows what is going on.</p></div>
+  <div class="paar"><img class="bild" src="bilder/station-explosion.webp" width="890" height="903" loading="lazy" alt="Exploded case: spool cradle, display, front, tower, back panel, load cell and base plate">
+    <div class="text"><h3>The printable case</h3><ul class="punkte"><li>Five printed parts for upright 1 kg spools, no supports</li><li>131 × 207 mm, display tilted by 27.5°</li><li>Parts list, wiring and assembly guide included (in German)</li></ul><p class="matt">Not test-printed yet. Print only the front first and fit the display.</p><p><a class="knopf" href="https://github.com/Codegulasch/printdock-station/tree/main/hardware/station-2">Get the case</a></p></div></div>
+  <div class="paar"><div class="text"><h3>Operate it right on the device</h3><p>See what is left, load, write tags, create or copy spools, in the same design as PrintDock. The display needs PrintDock 0.38.0 or newer.</p><p class="matt">Prefer a small build? Boards with OLED keep working, there is no case for them yet.</p></div>
+    <div class="rahmen"><img src="bilder/station-live.webp" width="480" height="320" loading="lazy" alt="The Station's touch interface in the simulator"></div></div>
+</section>
+
+<section id="installation" class="auf">
+  <div class="einleitung"><h2>Installation</h2><p class="matt">Start with PrintDock. Pair Screen and Station afterwards.</p></div>
+  <div class="drei">
+    <div class="kasten"><h3>1. PrintDock</h3><ol><li>As a Home Assistant add-on, with Docker, as a service on a Pi or as an app for Windows, macOS and Linux.</li><li>Add your printers.</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock/blob/main/README.md#installation">Guide</a></div>
+    <div class="kasten"><h3>2. Screen</h3><ol><li>Install it on the Snapmaker U1.</li><li>In PrintDock, edit the printer and choose “PrintDock Screen koppeln” (pair).</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock-screen/blob/main/README.md">Guide</a></div>
+    <div class="kasten"><h3>3. Station</h3><ol><li>Build it and flash it from the browser.</li><li>Enter Wi-Fi and the PrintDock address.</li><li>Confirm the six-digit code in PrintDock.</li></ol><a class="knopf" href="https://github.com/Codegulasch/printdock-station/blob/main/README.md">Guide</a></div>
+  </div>
+</section>
+
+<section>
+  <div class="einleitung"><h2>Questions</h2></div>
+  <details class="kasten"><summary>Do I need all three?</summary><p>No. PrintDock works on its own, and so do the Screen's essentials. The Station needs PrintDock.</p></details>
+  <details class="kasten"><summary>Does the Screen work on other printers?</summary><p>No, it is made for the Snapmaker U1. PrintDock itself also works with Bambu Lab, Anycubic, Voron, Klipper and OctoPrint.</p></details>
+  <details class="kasten"><summary>How finished is it?</summary><p>Everything is in public beta. PrintDock is used daily in a real workshop, not every printer and firmware combination has been tested.</p></details>
+</section>
+</main>
+<footer><div class="breite"><span>PrintDock, Screen and Station. A Codegulasch project.</span><a href="https://github.com/Codegulasch/printdock">PrintDock</a><a href="https://github.com/Codegulasch/printdock-screen">Screen</a><a href="https://github.com/Codegulasch/printdock-station">Station</a></div></footer>
+<script src="ablauf.js"></script>
+<script src="ansichten.js"></script>
+</body>
+</html>
