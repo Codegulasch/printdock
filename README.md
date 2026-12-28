@@ -81,6 +81,7 @@ PrintDock, PrintDock Screen and PrintDock Station are **built to work together**
 - **Your own status server** (`relay/`): customer links work from anywhere without opening the home network – as **PHP for regular web hosting** or Node.js/Docker
 - **Labels** for finished parts with a QR code to the status link
 - **Sales**: orders from Etsy (more channels to follow) in one inbox – map listings to parts once, PrintDock creates the job, *Ship* reports the tracking number back; GoBD invoices with e-invoice and DATEV export, delivery notes, customers, stock, rules, DHL labels and laser-cut shipping boxes (LightBurn project with personal engraving). See [Sales](docs/sales.md)
+- **Laser** (new): a slot-together **rib lamp** with a profile you drag yourself, lit 3D preview and nested cutting sheets, plus **material test grid** and fit test – as LightBurn project, SVG or DXF. LED bulbs only
 - **Jobs** as one area: inbox (Etsy, print portal, portal shop in one list), jobs, library (parts, files, models), customers, invoices, stock, shipping boxes and setup.
 - **Models (OpenSCAD)**: parametric models right in PrintDock – Customizer as a form, 3D preview even on your phone, print file in one click, personalised parts for orders. See [Models](docs/models.md)
 - **Print portal**: requests, quotes and settings of your own portal right in PrintDock, fetch confirmed orders, report progress back, and **workshop live** – a public "What's printing?" page with printer nicknames

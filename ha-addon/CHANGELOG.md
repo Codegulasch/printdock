@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.41.0
+- **Laser** (new area, can be switched off under Settings → General → Features)
+- **Rib lamp**: drag the profile, choose height, ribs and rings, see it lit, in daylight or exploded. Cutting sheets as LightBurn project, SVG or DXF
+- **Material test**: 25-field test grid for cutting and engraving, finer second pass, and a fit test that sets the kerf
+- Laser materials and shipping box materials are one list; birch 3 mm and poplar 4 mm added
+- New and not yet proven on many machines: the wood values are only starting points. Run the test grid and the fit test before cutting a lamp, and use LED bulbs only
+
 ## 0.40.1
 - **Set up station** now describes the current PrintDock Station with touch display ES3C40P: parts, connectors, which firmware file to use, Wi-Fi by scanning a code. Warns about the UART connector, which carries 5 V. The older build with OLED keeps working and is linked
 - README: station, printable case and loading brought up to date
